@@ -1,0 +1,10 @@
+{
+  "id": "ai-butler",
+  "name": "AI 管家",
+  "version": "1.4.2",
+  "minAppVersion": "1.4.0",
+  "description": "Chat with your notes and canvases using your own AI provider, with sessions, hybrid search, and tool-calling read/write.",
+  "author": "ggwwqqshang",
+  "authorUrl": "https://github.com/ggwwqqshang",
+  "isDesktopOnly": false
+}
