@@ -1,4 +1,4 @@
-# AI 管家
+# AI Butler
 
 An AI chat assistant for Obsidian that can read and write your vault and canvases through tool calls. It keeps multiple conversation sessions and uses a compact vault index instead of sending the whole vault with every request.
 
@@ -16,11 +16,11 @@ An AI chat assistant for Obsidian that can read and write your vault and canvase
 
 ## Installation
 
-Install **AI 管家** from **Settings → Community plugins → Browse**, then enable it.
+Install **AI Butler** from **Settings → Community plugins → Browse**, then enable it.
 
 ## Setup
 
-Open **Settings → AI 管家** and fill in:
+Open **Settings → AI Butler** and fill in:
 
 | Setting | Example |
 | --- | --- |
@@ -36,7 +36,7 @@ Any OpenAI-compatible chat and embeddings provider can be used. If semantic sear
 
 ## Usage
 
-- Open the **AI 管家** view from the ribbon icon, or run **AI 管家: 打开 AI 管家** from the command palette.
+- Open the **AI Butler** view from the ribbon icon, or run **AI Butler: 打开 AI Butler** from the command palette.
 - Type a question and press `Enter` (desktop) or the send button. `Shift+Enter` inserts a new line.
 - Quick actions: **Summary of current canvas**, **Explain selected card**, **Vault overview**.
 - The header has **session list**, **new session**, **clear current session**, and **settings**.
