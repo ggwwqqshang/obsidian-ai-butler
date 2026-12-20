@@ -36,7 +36,7 @@ Any OpenAI-compatible chat and embeddings provider can be used. If semantic sear
 
 ## Usage
 
-- Open the **AI 管家** view from the ribbon icon, or run **AI 管家: Open AI 管家** from the command palette.
+- Open the **AI 管家** view from the ribbon icon, or run **AI 管家: 打开 AI 管家** from the command palette.
 - Type a question and press `Enter` (desktop) or the send button. `Shift+Enter` inserts a new line.
 - Quick actions: **Summary of current canvas**, **Explain selected card**, **Vault overview**.
 - The header has **session list**, **new session**, **clear current session**, and **settings**.
