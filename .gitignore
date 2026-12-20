@@ -1,0 +1,6 @@
+data.json
+embeddings.json
+last-context.json
+*.log
+node_modules/
+.DS_Store
