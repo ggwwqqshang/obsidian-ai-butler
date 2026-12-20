@@ -18,7 +18,7 @@ const TEXT_EXT = new Set([
   'md', 'canvas', 'txt', 'csv', 'tsv', 'json', 'jsonl', 'srt', 'yml', 'yaml',
 ]);
 
-const DEFAULT_SYSTEM = `你是这个 Obsidian 仓库的 AI 管家。
+const DEFAULT_SYSTEM = `你是这个 Obsidian 仓库的 AI Butler。
 你能看到一份仓库目录索引，并且可以调用工具访问仓库：list_files、search_vault、read_file、read_canvas、get_active_context。
 search_vault 支持 hybrid（关键词+语义）、keyword、semantic 三种模式；找概念时优先用 hybrid 或 semantic。
 回答前先用工具查证，不要凭记忆猜仓库内容；引用时写明文件路径或卡片文字。
@@ -225,7 +225,7 @@ class ButlerView extends ItemView {
   }
 
   getDisplayText() {
-    return 'AI 管家';
+    return 'AI Butler';
   }
 
   getIcon() {
@@ -248,7 +248,7 @@ class ButlerView extends ItemView {
     const avatar = brand.createDiv({ cls: 'ai-butler-avatar' });
     setIcon(avatar, 'bot');
     const titles = brand.createDiv({ cls: 'ai-butler-titles' });
-    titles.createDiv({ cls: 'ai-butler-title', text: 'AI 管家' });
+    titles.createDiv({ cls: 'ai-butler-title', text: 'AI Butler' });
     this.badgeEl = titles.createDiv({ cls: 'ai-butler-badge', text: '正在读取目录…' });
 
     const actions = header.createDiv({ cls: 'ai-butler-header-actions' });
@@ -498,7 +498,7 @@ class ButlerView extends ItemView {
       const head = wrap.createDiv({ cls: 'ai-butler-msg-head' });
       const av = head.createDiv({ cls: 'ai-butler-msg-avatar' });
       setIcon(av, 'bot');
-      head.createSpan({ text: 'AI 管家' });
+      head.createSpan({ text: 'AI Butler' });
 
       const body = wrap.createDiv({ cls: 'ai-butler-body' });
       MarkdownRenderer.render(this.app, msg.content || '', body, '', this);
@@ -661,7 +661,7 @@ class ButlerView extends ItemView {
         this.removeStreamPlaceholder();
         const msg = err && err.message ? err.message : String(err);
         this.setStatus('请求失败：' + msg);
-        new Notice('AI 管家请求失败：' + msg);
+        new Notice('AI Butler请求失败：' + msg);
       },
     });
   }
@@ -672,7 +672,7 @@ class ButlerView extends ItemView {
     const head = wrap.createDiv({ cls: 'ai-butler-msg-head' });
     const av = head.createDiv({ cls: 'ai-butler-msg-avatar' });
     setIcon(av, 'bot');
-    head.createSpan({ text: 'AI 管家' });
+    head.createSpan({ text: 'AI Butler' });
     const body = wrap.createDiv({ cls: 'ai-butler-body is-streaming' });
     const dots = body.createDiv({ cls: 'ai-butler-dots' });
     dots.createSpan();
@@ -933,15 +933,15 @@ class AiButlerPlugin extends Plugin {
     this.registerView(VIEW_TYPE, (leaf) => new ButlerView(leaf, this));
     this.addSettingTab(new ButlerSettingTab(this.app, this));
 
-    this.addRibbonIcon('bot', 'AI 管家', () => this.activateView());
+    this.addRibbonIcon('bot', 'AI Butler', () => this.activateView());
     this.addCommand({
       id: 'open-butler',
-      name: '打开 AI 管家',
+      name: '打开 AI Butler',
       callback: () => this.activateView(),
     });
     this.addCommand({
       id: 'refresh-index',
-      name: '刷新 AI 管家目录索引',
+      name: '刷新 AI Butler目录索引',
       callback: () => this.refreshIndex(false),
     });
 
@@ -1167,7 +1167,7 @@ class AiButlerPlugin extends Plugin {
     } catch (e) {}
     if (!silent) {
       new Notice(
-        `AI 管家目录：${snap.meta.textItems} 文本 · ${snap.meta.canvases} 画布 · ${snap.meta.binaryItems} 其他`
+        `AI Butler目录：${snap.meta.textItems} 文本 · ${snap.meta.canvases} 画布 · ${snap.meta.binaryItems} 其他`
       );
     }
   }
@@ -2245,7 +2245,7 @@ class AiButlerPlugin extends Plugin {
 
   async saveAsNote(text) {
     if (!text) return;
-    const folder = 'AI 管家';
+    const folder = 'AI Butler';
     try {
       if (!this.app.vault.getAbstractFileByPath(folder)) {
         await this.app.vault.createFolder(folder);
