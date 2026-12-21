@@ -1,7 +1,7 @@
 {
   "id": "ai-butler",
   "name": "AI Butler",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "minAppVersion": "1.4.0",
   "description": "Chat with your notes and canvases using your own AI provider, with sessions, hybrid search, and tool-calling read/write.",
   "author": "ggwwqqshang",
