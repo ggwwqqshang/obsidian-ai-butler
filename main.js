@@ -83,6 +83,22 @@ const I18N = {
     'sessions.delete': '删除会话',
     'sessions.deleteAria': '删除会话：{title}',
     'sessions.deleteLabel': '删除',
+    'sessions.searchPlaceholder': '搜索会话…',
+    'sessions.noMatches': '没有匹配的会话',
+    'sessions.rename': '重命名会话',
+    'sessions.renameAria': '重命名会话：{title}',
+    'sessions.renameLabel': '改名',
+    'sessions.export': '导出',
+    'sessions.exportTitle': '导出当前会话为 Markdown',
+    'sessions.exportEmpty': '当前会话没有可导出的消息。',
+    'sessions.exportUser': '用户',
+    'sessions.exportPrefix': '对话',
+    'rename.title': '重命名会话',
+    'rename.desc': '输入新的会话名称，留空会恢复为默认名称。',
+    'rename.placeholder': '会话名称',
+    'rename.confirm': '保存',
+    'canvasPicker.title': '放到哪个画布？',
+    'canvasPicker.desc': '当前打开了多个画布，请选择要放置卡片的目标：',
     'action.copy': '复制',
     'action.putCanvas': '放到画布',
     'action.saveNote': '存为笔记',
@@ -101,9 +117,13 @@ const I18N = {
     'notice.putCanvasFailed': '放到画布失败：{msg}',
     'notice.savedNote': '已存为 {path}',
     'notice.saveNoteFailed': '存为笔记失败：{msg}',
+    'notice.backupFailed': '备份原内容失败：{msg}（仍继续写入）',
+    'error.title': '请求失败',
+    'error.retry': '重试',
     'status.generating': '生成中…',
     'status.thinking': '思考中…',
     'status.tool': '调用工具：{name} {args}',
+    'status.toolRound': '调用工具（{round}/{max}）：{name} {args}',
     'status.noContent': '模型没有返回内容',
     'status.stoppedSuffix': '\n\n（已停止）',
     'status.indexError': '目录索引生成失败：{msg}',
@@ -162,6 +182,40 @@ const I18N = {
     'settings.openOnStartup': '启动时打开侧边栏',
     'settings.refreshIndex': '立即刷新目录索引',
     'settings.refresh': '刷新',
+    'settings.testConnection': '测试连接',
+    'settings.testConnectionDesc': '发送一个最小聊天请求并测试 Embedding，检查地址、Key 和模型是否可用。',
+    'settings.testing': '正在测试连接…',
+    'settings.testOk': '连接正常：聊天 OK，Embedding {dims} 维',
+    'settings.testOkChatOnly': '聊天连接正常；Embedding 未配置或不可用：{msg}',
+    'settings.testFailed': '连接失败：{msg}',
+    'settings.baseUrlEmpty': 'Base URL 为空',
+    'settings.embeddingsMissing': '未配置 Embedding',
+    'settings.confirmWrites': '写入前确认',
+    'settings.confirmWritesDesc': 'AI 调用写入工具前先弹出预览确认；关闭后直接写入。手动“放到画布”“存为笔记”不受影响。',
+    'settings.backupWrites': '修改前自动备份',
+    'settings.backupWritesDesc': '修改已有卡片、画布或笔记前，把原内容备份到插件目录的 backups 文件夹。',
+    'settings.requestTimeout': '请求超时（秒）',
+    'settings.requestTimeoutDesc': '单次 API 请求的最长等待时间，默认 120 秒；超时后可在对话里直接重试。',
+    'settings.noteFolder': '存为笔记目录',
+    'settings.noteFolderDesc': '“存为笔记”和导出会话使用的仓库目录，默认 AI Butler。',
+    'writeConfirm.title': '允许 AI 写入？',
+    'writeConfirm.confirm': '允许写入',
+    'writeConfirm.cancelled': '用户取消了写入操作。',
+    'writeConfirm.operation': '操作：{op}',
+    'writeConfirm.op.createCard': '在画布创建卡片',
+    'writeConfirm.op.updateCard': '修改卡片',
+    'writeConfirm.op.connectNodes': '添加连线',
+    'writeConfirm.op.writeNote': '写入笔记',
+    'writeConfirm.targetCanvas': '画布：{path}',
+    'writeConfirm.targetNote': '文件：{path}',
+    'writeConfirm.append': '（追加）',
+    'writeConfirm.overwrite': '（覆盖）',
+    'writeConfirm.node': '节点：{id}',
+    'writeConfirm.parent': '连接到父节点：{id}',
+    'writeConfirm.color': '颜色：{color}',
+    'writeConfirm.connection': '连线：{from} → {to}{label}',
+    'writeConfirm.label': '（标签：{label}）',
+    'writeConfirm.content': '内容预览：\n{content}',
     'cmd.open': '打开 AI Butler',
     'cmd.refreshIndex': '刷新 AI Butler 目录索引',
     'notice.embeddingsCleared': '语义索引已清空，下次检索会重建。',
@@ -172,6 +226,12 @@ const I18N = {
     'index.summary': '共有 {files} 个文件：文本/画布 {text} 个，非文本 {other} 个。',
     'index.guide': '这里只有目录；需要内容时调用工具：search_vault（关键词+语义搜索）、read_file（读文本）、read_canvas（读画布）、list_files（列文件）、get_active_context（当前选中的画布卡片）。',
     'index.textHeading': '## 文本与画布',
+    'index.textHeadingCompact': '## 文本与画布（按目录汇总）',
+    'index.compactNote': '仓库较大：下面把路径按目录聚合显示，没有遗漏目录；需要具体文件时调用 list_files（传 folder）或 search_vault。',
+    'index.folderGroup': '- {folder}（{count} 个：{exts}）',
+    'index.rootGroup': '- （根目录）（{count} 个：{exts}）',
+    'index.extCount': '{ext} {count}',
+    'index.extSep': '、',
     'index.otherHeading': '## 非文本（按目录和类型汇总）',
     'index.groupCount': '- {key}: {count} 个',
     'embedding.requestFailed': 'Embedding 请求失败：{msg}',
@@ -236,6 +296,7 @@ const I18N = {
     'tool.err.nodeNotFoundSimple': '找不到节点 {id}',
     'tool.err.requestFailed': '请求失败：{msg}',
     'tool.err.modelNotJson': '模型返回不是合法 JSON',
+    'tool.err.timeout': '请求超时（{seconds} 秒）',
     'tool.search.noMatchSem': '没有找到匹配（语义检索不可用：{err}）',
     'tool.search.noMatch': '没有找到匹配。试试换关键词，或用 mode=semantic。',
     'tool.search.semUnavailable': '注意：语义检索不可用（{err}），以上只用了关键词。',
@@ -308,6 +369,22 @@ const I18N = {
     'sessions.delete': 'Delete chat',
     'sessions.deleteAria': 'Delete chat: {title}',
     'sessions.deleteLabel': 'Delete',
+    'sessions.searchPlaceholder': 'Search chats…',
+    'sessions.noMatches': 'No matching chats',
+    'sessions.rename': 'Rename chat',
+    'sessions.renameAria': 'Rename chat: {title}',
+    'sessions.renameLabel': 'Rename',
+    'sessions.export': 'Export',
+    'sessions.exportTitle': 'Export current chat as Markdown',
+    'sessions.exportEmpty': 'This chat has no messages to export.',
+    'sessions.exportUser': 'User',
+    'sessions.exportPrefix': 'Chat',
+    'rename.title': 'Rename chat',
+    'rename.desc': 'Enter a new chat name. Leave empty to use the default name.',
+    'rename.placeholder': 'Chat name',
+    'rename.confirm': 'Save',
+    'canvasPicker.title': 'Choose a canvas',
+    'canvasPicker.desc': 'Multiple canvases are open. Choose where to place the card:',
     'action.copy': 'Copy',
     'action.putCanvas': 'Put on canvas',
     'action.saveNote': 'Save as note',
@@ -326,9 +403,13 @@ const I18N = {
     'notice.putCanvasFailed': 'Could not put on canvas: {msg}',
     'notice.savedNote': 'Saved as {path}',
     'notice.saveNoteFailed': 'Could not save as note: {msg}',
+    'notice.backupFailed': 'Could not back up the original content: {msg} (continuing with the write)',
+    'error.title': 'Request failed',
+    'error.retry': 'Retry',
     'status.generating': 'Generating…',
     'status.thinking': 'Thinking…',
     'status.tool': 'Calling tool: {name} {args}',
+    'status.toolRound': 'Calling tool ({round}/{max}): {name} {args}',
     'status.noContent': 'The model returned no content',
     'status.stoppedSuffix': '\n\n(Stopped)',
     'status.indexError': 'Failed to build vault index: {msg}',
@@ -341,13 +422,13 @@ const I18N = {
     'confirm.ok': 'OK',
     'clear.title': 'Clear this chat?',
     'clear.message': 'This will remove {count} messages from "{title}" and reset the title to "New chat". This cannot be undone.',
-    'clear.messageOne': 'This will remove 1 message from "{title}" and reset the title to "New chat". This cannot be undone.',
+    'clear.messageOne': 'This will remove {count} message from "{title}" and reset the title to "New chat". This cannot be undone.',
     'clear.messageNoCount': 'The chat title will be reset to "New chat". This cannot be undone.',
     'clear.confirm': 'Clear chat',
     'clear.empty': 'This chat is already empty.',
     'deleteSession.title': 'Delete this chat?',
     'deleteSession.message': '"{title}" and its {count} messages will be deleted. This cannot be undone.',
-    'deleteSession.messageOne': '"{title}" and its 1 message will be deleted. This cannot be undone.',
+    'deleteSession.messageOne': '"{title}" and its {count} message will be deleted. This cannot be undone.',
     'deleteSession.confirm': 'Delete chat',
     'deleteMessage.title': 'Delete this message?',
     'deleteMessage.userMessage': "This question and its replies will be deleted. This cannot be undone.",
@@ -387,6 +468,40 @@ const I18N = {
     'settings.openOnStartup': 'Open sidebar on startup',
     'settings.refreshIndex': 'Refresh vault index now',
     'settings.refresh': 'Refresh',
+    'settings.testConnection': 'Test connection',
+    'settings.testConnectionDesc': 'Send a tiny chat request and test embeddings to verify the URL, key, and models.',
+    'settings.testing': 'Testing connection…',
+    'settings.testOk': 'Connection OK: chat works, embeddings {dims} dims',
+    'settings.testOkChatOnly': 'Chat works; embeddings are not configured or failed: {msg}',
+    'settings.testFailed': 'Connection failed: {msg}',
+    'settings.baseUrlEmpty': 'Base URL is empty',
+    'settings.embeddingsMissing': 'embeddings not configured',
+    'settings.confirmWrites': 'Confirm before writing',
+    'settings.confirmWritesDesc': 'Show a preview and ask for approval before the AI writes to notes or canvases. Manual “Put on canvas” and “Save as note” actions are not affected.',
+    'settings.backupWrites': 'Back up before modifying',
+    'settings.backupWritesDesc': 'Before modifying an existing card, canvas, or note, save the original content to the plugin backups folder.',
+    'settings.requestTimeout': 'Request timeout (seconds)',
+    'settings.requestTimeoutDesc': 'Maximum wait for one API request (default 120 seconds). After a timeout you can retry from the chat.',
+    'settings.noteFolder': 'Save-as-note folder',
+    'settings.noteFolderDesc': 'Vault folder used by “Save as note” and chat export (default: AI Butler).',
+    'writeConfirm.title': 'Allow AI to write?',
+    'writeConfirm.confirm': 'Allow write',
+    'writeConfirm.cancelled': 'The user declined this write.',
+    'writeConfirm.operation': 'Action: {op}',
+    'writeConfirm.op.createCard': 'Create card on canvas',
+    'writeConfirm.op.updateCard': 'Update card',
+    'writeConfirm.op.connectNodes': 'Add connection',
+    'writeConfirm.op.writeNote': 'Write note',
+    'writeConfirm.targetCanvas': 'Canvas: {path}',
+    'writeConfirm.targetNote': 'File: {path}',
+    'writeConfirm.append': ' (append)',
+    'writeConfirm.overwrite': ' (overwrite)',
+    'writeConfirm.node': 'Node: {id}',
+    'writeConfirm.parent': 'Connect from parent node: {id}',
+    'writeConfirm.color': 'Color: {color}',
+    'writeConfirm.connection': 'Connection: {from} → {to}{label}',
+    'writeConfirm.label': ' (label: {label})',
+    'writeConfirm.content': 'Content preview:\n{content}',
     'cmd.open': 'Open AI Butler',
     'cmd.refreshIndex': 'Refresh AI Butler vault index',
     'notice.embeddingsCleared': 'Semantic index cleared. It will be rebuilt on the next search.',
@@ -397,6 +512,12 @@ const I18N = {
     'index.summary': '{files} files total: {text} text/canvas, {other} non-text.',
     'index.guide': 'This is only a directory. Call tools when you need content: search_vault (keyword + semantic search), read_file (read text), read_canvas (read canvas), list_files (list files), get_active_context (currently selected canvas card).',
     'index.textHeading': '## Text & canvases',
+    'index.textHeadingCompact': '## Text & canvases (grouped by folder)',
+    'index.compactNote': 'Large vault: paths below are grouped by folder without omitting any folder. Call list_files with a folder or search_vault to find specific files.',
+    'index.folderGroup': '- {folder} ({count}: {exts})',
+    'index.rootGroup': '- (root) ({count}: {exts})',
+    'index.extCount': '{ext} {count}',
+    'index.extSep': ', ',
     'index.otherHeading': '## Non-text files (grouped by folder & type)',
     'index.groupCount': '- {key}: {count}',
     'embedding.requestFailed': 'Embedding request failed: {msg}',
@@ -461,6 +582,7 @@ const I18N = {
     'tool.err.nodeNotFoundSimple': 'Node not found: {id}',
     'tool.err.requestFailed': 'Request failed: {msg}',
     'tool.err.modelNotJson': 'Model response is not valid JSON',
+    'tool.err.timeout': 'Request timed out after {seconds}s',
     'tool.search.noMatchSem': 'No matches found (semantic search unavailable: {err})',
     'tool.search.noMatch': 'No matches found. Try different keywords or use mode=semantic.',
     'tool.search.semUnavailable': 'Note: semantic search was unavailable ({err}); keyword search results are shown above.',
@@ -506,10 +628,6 @@ function isBuiltinSystemPrompt(text) {
 function resolvePluginLanguage(setting) {
   if (setting === 'zh' || setting === 'en') return setting;
   try {
-    const stored = (window.localStorage.getItem('language') || '').trim().toLowerCase();
-    if (stored) return stored.startsWith('zh') ? 'zh' : 'en';
-  } catch (e) {}
-  try {
     const loc = (window.moment && window.moment.locale && window.moment.locale()) || '';
     if (loc) return String(loc).toLowerCase().startsWith('zh') ? 'zh' : 'en';
   } catch (e) {}
@@ -542,6 +660,10 @@ const DEFAULT_SETTINGS = {
   maxHistory: 40,
   temperature: null,
   openOnStartup: true,
+  confirmWrites: true,
+  backupWrites: true,
+  requestTimeout: 120,
+  noteFolder: 'AI Butler',
   embeddingBaseUrl: 'https://opencode.ai/inference/go/openai/v1',
   embeddingModel: 'qwen3-embedding-8b',
   embeddingApiKey: '',
@@ -744,6 +866,8 @@ class ButlerView extends ItemView {
     this.sessionsOpen = false;
     this.sessionWrap = null;
     this.sessionBtn = null;
+    this.errorState = null;
+    this.sessionQuery = '';
   }
 
   getViewType() {
@@ -840,6 +964,7 @@ class ButlerView extends ItemView {
     const inputWrap = composer.createDiv({ cls: 'ai-butler-input-wrap' });
     this.inputEl = inputWrap.createEl('textarea', { cls: 'ai-butler-input' });
     this.inputEl.placeholder = this.t('input.placeholder');
+    this.inputEl.addEventListener('input', () => this.resizeInput());
     this.inputEl.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !Platform.isMobile) {
         e.preventDefault();
@@ -860,10 +985,21 @@ class ButlerView extends ItemView {
     this.sessionBtn.classList.toggle('is-active', this.sessionsOpen);
     this.sessionBtn.setAttr('aria-expanded', this.sessionsOpen ? 'true' : 'false');
     this.refreshSessionsPanel();
+    this.resizeInput();
+  }
+
+  resizeInput() {
+    if (!this.inputEl) return;
+    this.inputEl.style.height = 'auto';
+    const max = 150;
+    const next = Math.min(this.inputEl.scrollHeight || 40, max);
+    this.inputEl.style.height = next + 'px';
+    this.inputEl.style.overflowY = (this.inputEl.scrollHeight || 0) > max ? 'auto' : 'hidden';
   }
 
   setSessionsOpen(open) {
     this.sessionsOpen = !!open;
+    if (!this.sessionsOpen) this.sessionQuery = '';
     if (this.sessionBtn) {
       this.sessionBtn.classList.toggle('is-active', this.sessionsOpen);
       this.sessionBtn.setAttr('aria-expanded', this.sessionsOpen ? 'true' : 'false');
@@ -907,6 +1043,14 @@ class ButlerView extends ItemView {
     const add = head.createEl('button', { cls: 'ai-butler-ctx-btn', text: this.t('sessions.new') });
     add.type = 'button';
     add.onclick = () => this.newSession();
+    const exp = head.createEl('button', {
+      cls: 'ai-butler-ctx-btn',
+      text: this.t('sessions.export'),
+    });
+    exp.type = 'button';
+    exp.title = this.t('sessions.exportTitle');
+    exp.setAttr('aria-label', this.t('sessions.exportTitle'));
+    exp.onclick = () => this.plugin.exportCurrentSession();
     const collapse = head.createEl('button', {
       cls: 'ai-butler-ctx-collapse',
       text: this.t('sessions.collapse'),
@@ -914,40 +1058,111 @@ class ButlerView extends ItemView {
     collapse.type = 'button';
     collapse.onclick = () => this.toggleSessions();
 
+    const tools = box.createDiv({ cls: 'ai-butler-sessions-tools' });
+    const search = tools.createEl('input', {
+      cls: 'ai-butler-sessions-search',
+      type: 'search',
+      placeholder: this.t('sessions.searchPlaceholder'),
+    });
+    search.value = this.sessionQuery;
+    search.setAttr('aria-label', this.t('sessions.searchPlaceholder'));
+
     const body = box.createDiv({ cls: 'ai-butler-sessions-body' });
-    const sessions = plugin.sessions
-      .slice()
-      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    for (const s of sessions) {
-      const row = body.createDiv({
-        cls: 'ai-butler-session' + (s.id === plugin.activeSessionId ? ' is-active' : ''),
-      });
-      const title = s.title || this.t('default.title');
-      const count = Array.isArray(s.messages) ? s.messages.length : 0;
-      const main = row.createEl('button', { cls: 'ai-butler-session-main' });
-      main.type = 'button';
-      main.setAttr('aria-label', this.t('sessions.switchAria', { title }));
-      main.createSpan({ cls: 'ai-butler-session-name', text: title });
-      main.createSpan({
-        cls: 'ai-butler-session-meta',
-        text: this.t(count === 1 ? 'session.metaOne' : 'session.meta', {
-          count,
-          time: this.formatTime(s.updatedAt),
-        }),
-      });
-      main.onclick = () => this.switchSession(s.id);
-      const del = row.createEl('button', { cls: 'ai-butler-session-del' });
-      del.type = 'button';
-      del.title = this.t('sessions.delete');
-      del.setAttr('aria-label', this.t('sessions.deleteAria', { title }));
-      const delIcon = del.createSpan({ cls: 'ai-butler-session-del-icon' });
-      setIcon(delIcon, 'trash-2');
-      del.createSpan({ cls: 'ai-butler-session-del-label', text: this.t('sessions.deleteLabel') });
-      del.onclick = (e) => {
-        e.stopPropagation();
-        this.deleteSession(s.id);
-      };
-    }
+    const renderRows = () => {
+      body.empty();
+      const q = this.sessionQuery.trim().toLowerCase();
+      const sessions = plugin.sessions
+        .slice()
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+        .filter((s) => {
+          if (!q) return true;
+          const defaultTitle = this.t('default.title');
+          const hay = (
+            (s.title || defaultTitle) +
+            '\n' +
+            (s.messages || []).map((m) => m.content || '').join('\n')
+          ).toLowerCase();
+          return hay.includes(q);
+        });
+      if (!sessions.length) {
+        body.createDiv({ cls: 'ai-butler-sessions-empty', text: this.t('sessions.noMatches') });
+        return;
+      }
+      for (const s of sessions) {
+        const row = body.createDiv({
+          cls: 'ai-butler-session' + (s.id === plugin.activeSessionId ? ' is-active' : ''),
+        });
+        const title = s.title || this.t('default.title');
+        const count = Array.isArray(s.messages) ? s.messages.length : 0;
+        const main = row.createEl('button', { cls: 'ai-butler-session-main' });
+        main.type = 'button';
+        main.setAttr('aria-label', this.t('sessions.switchAria', { title }));
+        main.createSpan({ cls: 'ai-butler-session-name', text: title });
+        main.createSpan({
+          cls: 'ai-butler-session-meta',
+          text: this.t(count === 1 ? 'session.metaOne' : 'session.meta', {
+            count,
+            time: this.formatTime(s.updatedAt),
+          }),
+        });
+        main.onclick = () => this.switchSession(s.id);
+        const rename = row.createEl('button', {
+          cls: 'ai-butler-session-action ai-butler-session-rename',
+        });
+        rename.type = 'button';
+        rename.title = this.t('sessions.rename');
+        rename.setAttr('aria-label', this.t('sessions.renameAria', { title }));
+        const renameIcon = rename.createSpan({ cls: 'ai-butler-session-action-icon' });
+        setIcon(renameIcon, 'pencil');
+        rename.createSpan({
+          cls: 'ai-butler-session-action-label',
+          text: this.t('sessions.renameLabel'),
+        });
+        rename.onclick = (e) => {
+          e.stopPropagation();
+          this.renameSession(s.id);
+        };
+        const del = row.createEl('button', {
+          cls: 'ai-butler-session-action ai-butler-session-del',
+        });
+        del.type = 'button';
+        del.title = this.t('sessions.delete');
+        del.setAttr('aria-label', this.t('sessions.deleteAria', { title }));
+        const delIcon = del.createSpan({ cls: 'ai-butler-session-action-icon' });
+        setIcon(delIcon, 'trash-2');
+        del.createSpan({
+          cls: 'ai-butler-session-action-label',
+          text: this.t('sessions.deleteLabel'),
+        });
+        del.onclick = (e) => {
+          e.stopPropagation();
+          this.deleteSession(s.id);
+        };
+      }
+    };
+    search.addEventListener('input', () => {
+      this.sessionQuery = search.value;
+      renderRows();
+    });
+    renderRows();
+  }
+
+  async renameSession(id) {
+    const target = this.plugin.sessions.find((s) => s.id === id);
+    if (!target) return;
+    const result = await promptDialog(this.app, {
+      lang: this.plugin.lang,
+      icon: 'pencil',
+      title: this.t('rename.title'),
+      message: this.t('rename.desc'),
+      placeholder: this.t('rename.placeholder'),
+      value: target.title || '',
+      confirmLabel: this.t('rename.confirm'),
+    });
+    if (result === null) return;
+    target.title = String(result || '').trim().slice(0, 80);
+    await this.plugin.saveAll();
+    if (this.sessionsOpen) this.renderSessionsPanel();
   }
 
   formatTime(ts) {
@@ -964,6 +1179,7 @@ class ButlerView extends ItemView {
     }
     this.plugin.createSession('');
     this.plugin.saveAll();
+    this.errorState = null;
     this.setSessionsOpen(false);
     this.renderMessages();
     this.setStatus('');
@@ -980,6 +1196,7 @@ class ButlerView extends ItemView {
     }
     this.plugin.activeSessionId = id;
     this.plugin.saveAll();
+    this.errorState = null;
     this.setSessionsOpen(false);
     this.renderMessages();
     this.setStatus('');
@@ -1018,6 +1235,7 @@ class ButlerView extends ItemView {
     const text = this.inputEl.value.trim();
     if (!text || this.busy) return;
     this.inputEl.value = '';
+    this.resizeInput();
     this.sendText(text);
   }
 
@@ -1094,18 +1312,47 @@ class ButlerView extends ItemView {
           : this.t('empty.descNoMeta')
       );
       const chips = empty.createDiv({ cls: 'ai-butler-empty-chips' });
-      const addSuggestion = (label) => {
+      const addSuggestion = (label, fn) => {
         const b = chips.createEl('button', { cls: 'ai-butler-suggestion', text: label });
         b.type = 'button';
-        b.onclick = () => this.sendText(label);
+        b.onclick = fn || (() => this.sendText(label));
       };
-      addSuggestion(this.t('suggest.about'));
-      addSuggestion(this.t('suggest.canvas'));
-      addSuggestion(this.t('suggest.recent'));
+      addSuggestion(this.t('suggest.about'), () => this.sendText(this.t('suggest.about')));
+      addSuggestion(this.t('suggest.canvas'), () => this.summarizeCanvas());
+      addSuggestion(this.t('suggest.recent'), () => this.sendText(this.t('suggest.recent')));
       return;
     }
     for (let i = 0; i < msgs.length; i++) this.renderMessage(msgs[i], i);
+    if (this.errorState && this.errorState.sessionId === this.plugin.currentSession().id) {
+      this.renderErrorState();
+    }
     this.scrollToBottom();
+  }
+
+  renderErrorState() {
+    const st = this.errorState;
+    if (!st) return;
+    const box = this.messagesEl.createDiv({ cls: 'ai-butler-error' });
+    const ic = box.createDiv({ cls: 'ai-butler-error-icon' });
+    setIcon(ic, 'alert-triangle');
+    const body = box.createDiv({ cls: 'ai-butler-error-body' });
+    body.createDiv({ cls: 'ai-butler-error-title', text: this.t('error.title') });
+    body.createDiv({ cls: 'ai-butler-error-message', text: st.message || '' });
+    const btn = box.createEl('button', { cls: 'ai-butler-error-retry', text: this.t('error.retry') });
+    btn.type = 'button';
+    btn.onclick = () => {
+      if (this.busy) {
+        new Notice(this.t('notice.busy'));
+        return;
+      }
+      const idx = this.errorState ? this.errorState.userIndex : -1;
+      this.errorState = null;
+      if (idx >= 0 && idx < this.plugin.messages.length) {
+        this.regenerateMessage(idx);
+      } else {
+        this.renderMessages();
+      }
+    };
   }
 
   renderMessage(msg, index) {
@@ -1161,6 +1408,7 @@ class ButlerView extends ItemView {
       new Notice(this.t('notice.busy'));
       return;
     }
+    this.errorState = null;
     const msgs = this.plugin.messages;
     const msg = msgs[index];
     if (!msg) return;
@@ -1212,6 +1460,7 @@ class ButlerView extends ItemView {
       while (end < liveMsgs.length && liveMsgs[end].role !== 'user') end++;
     }
     liveMsgs.splice(index, end - index);
+    this.errorState = null;
     await this.plugin.saveAll();
     this.renderMessages();
     new Notice(this.t('notice.deleted'));
@@ -1220,11 +1469,52 @@ class ButlerView extends ItemView {
   async sendText(text) {
     const plugin = this.plugin;
     if (plugin.streaming) return;
+    const run = plugin.createRun();
     plugin.streaming = true;
+    this.errorState = null;
     this.setBusy(true);
     this.setStatus('');
 
     const session = plugin.currentSession();
+    const assistant = { role: 'assistant', content: '' };
+    let finished = false;
+    const finish = async (aborted, errorMessage, statusMessage) => {
+      if (finished) return;
+      finished = true;
+      run.onAbort = null;
+      if (plugin.activeRun === run) {
+        plugin.activeRun = null;
+        plugin.streaming = false;
+        plugin.currentReq = null;
+      }
+      this.removeStreamPlaceholder();
+      this.setBusy(false);
+      if (errorMessage) {
+        this.errorState = {
+          sessionId: session.id,
+          message: errorMessage,
+          userIndex: plugin.messages.length - 1,
+        };
+        this.setStatus(statusMessage || errorMessage);
+        this.renderMessages();
+        return;
+      }
+      if (!assistant.content) {
+        this.setStatus(aborted ? '' : this.t('status.noContent'));
+        return;
+      }
+      if (aborted) assistant.content += this.t('status.stoppedSuffix');
+      plugin.messages.push(assistant);
+      plugin.touchSession(plugin.currentSession());
+      await plugin.saveAll();
+      if (this.sessionsOpen) this.renderSessionsPanel();
+      this.setStatus('');
+      this.renderMessages();
+    };
+    run.onAbort = () => {
+      finish(true);
+    };
+
     if (!session.title) {
       session.title = text.replace(/\s+/g, ' ').slice(0, 24) || this.t('default.title');
     }
@@ -1234,15 +1524,22 @@ class ButlerView extends ItemView {
     if (this.sessionsOpen) this.renderSessionsPanel();
     this.renderMessages();
 
+    if (run.aborted) {
+      await finish(true);
+      return;
+    }
+
     let indexData;
     try {
       indexData = await plugin.buildIndex();
       plugin.snapshot = indexData;
       this.updateBadge(indexData.meta);
     } catch (e) {
-      plugin.streaming = false;
-      this.setBusy(false);
-      this.setStatus(this.t('status.indexError', { msg: e.message }));
+      await finish(false, this.t('status.indexError', { msg: e.message }));
+      return;
+    }
+    if (run.aborted) {
+      await finish(true);
       return;
     }
 
@@ -1254,50 +1551,41 @@ class ButlerView extends ItemView {
       ...plugin.messages.slice(-plugin.settings.maxHistory),
     ];
 
-    const assistant = { role: 'assistant', content: '' };
     this.showStreamPlaceholder();
 
-    plugin.runAgent(payload, {
-      onDelta: (d) => {
-        assistant.content += d;
-        if (this.streamBody) this.streamBody.setText(assistant.content);
-        this.setStatus(this.t('status.generating'));
-        this.scrollToBottom();
+    plugin.runAgent(
+      payload,
+      {
+        onDelta: (d) => {
+          if (finished || run.aborted) return;
+          assistant.content += d;
+          if (this.streamBody) this.streamBody.setText(assistant.content);
+          this.setStatus(this.t('status.generating'));
+          this.scrollToBottom();
+        },
+        onReasoning: () => {
+          if (finished || run.aborted) return;
+          if (!assistant.content) this.setStatus(this.t('status.thinking'));
+        },
+        onTool: (name, args, round, maxRounds) => {
+          if (finished || run.aborted) return;
+          const shortArgs = String(args || '').slice(0, 120);
+          this.setStatus(
+            round
+              ? this.t('status.toolRound', { round, max: maxRounds, name, args: shortArgs })
+              : this.t('status.tool', { name, args: shortArgs })
+          );
+        },
+        onDone: (aborted) => {
+          finish(aborted);
+        },
+        onError: (err) => {
+          const msg = err && err.message ? err.message : String(err);
+          finish(false, msg, this.t('status.requestFailed', { msg }));
+        },
       },
-      onReasoning: () => {
-        if (!assistant.content) this.setStatus(this.t('status.thinking'));
-      },
-      onTool: (name, args) => {
-        const shortArgs = String(args || '').slice(0, 120);
-        this.setStatus(this.t('status.tool', { name, args: shortArgs }));
-      },
-      onDone: async (aborted) => {
-        plugin.streaming = false;
-        plugin.currentReq = null;
-        this.setBusy(false);
-        if (!assistant.content) {
-          this.removeStreamPlaceholder();
-          if (!aborted) this.setStatus(this.t('status.noContent'));
-          return;
-        }
-        if (aborted) assistant.content += this.t('status.stoppedSuffix');
-        plugin.messages.push(assistant);
-        plugin.touchSession(plugin.currentSession());
-        await plugin.saveAll();
-        if (this.sessionsOpen) this.renderSessionsPanel();
-        this.setStatus('');
-        this.renderMessages();
-      },
-      onError: (err) => {
-        plugin.streaming = false;
-        plugin.currentReq = null;
-        this.setBusy(false);
-        this.removeStreamPlaceholder();
-        const msg = err && err.message ? err.message : String(err);
-        this.setStatus(this.t('status.requestFailed', { msg }));
-        new Notice(this.t('notice.requestFailed', { msg }));
-      },
-    });
+      run
+    );
   }
 
   showStreamPlaceholder() {
@@ -1403,6 +1691,7 @@ class ButlerView extends ItemView {
     session.messages = [];
     session.title = '';
     session.updatedAt = Date.now();
+    this.errorState = null;
     this.plugin.sessionId = uuid();
     await this.plugin.saveAll();
     this.renderMessages();
@@ -1441,7 +1730,10 @@ class ButlerConfirmModal extends Modal {
       text: opts.title || translate(lang, 'confirm.defaultTitle'),
     });
     if (opts.message) {
-      text.createDiv({ cls: 'ai-butler-confirm-message', text: opts.message });
+      text.createDiv({
+        cls: 'ai-butler-confirm-message' + (opts.details ? ' is-details' : ''),
+        text: opts.message,
+      });
     }
     const actions = this.contentEl.createDiv({ cls: 'ai-butler-confirm-actions' });
     const cancel = actions.createEl('button', {
@@ -1480,6 +1772,161 @@ function confirmDialog(app, opts) {
       return;
     }
     new ButlerConfirmModal(app, opts, resolve).open();
+  });
+}
+
+class ButlerPromptModal extends Modal {
+  constructor(app, opts, resolve) {
+    super(app);
+    this.opts = opts || {};
+    this.resolve = resolve;
+  }
+
+  finish(value) {
+    const resolve = this.resolve;
+    this.resolve = null;
+    this.close();
+    if (resolve) resolve(value);
+  }
+
+  onOpen() {
+    const opts = this.opts;
+    const lang = opts.lang || 'en';
+    this.modalEl.addClass('ai-butler-confirm-modal');
+    this.modalEl.addClass('ai-butler-prompt-modal');
+    if (this.titleEl) this.titleEl.setText(opts.title || translate(lang, 'rename.title'));
+    const body = this.contentEl.createDiv({ cls: 'ai-butler-confirm-body' });
+    const icon = body.createDiv({ cls: 'ai-butler-confirm-icon' });
+    setIcon(icon, opts.icon || 'pencil');
+    const text = body.createDiv({ cls: 'ai-butler-confirm-text' });
+    if (opts.message) {
+      text.createDiv({ cls: 'ai-butler-confirm-message', text: opts.message });
+    }
+    const input = this.contentEl.createEl('input', {
+      cls: 'ai-butler-prompt-input',
+      type: 'text',
+      placeholder: opts.placeholder || '',
+    });
+    input.value = opts.value || '';
+    input.maxLength = 80;
+    const actions = this.contentEl.createDiv({ cls: 'ai-butler-confirm-actions' });
+    const cancel = actions.createEl('button', {
+      cls: 'ai-butler-confirm-btn is-secondary',
+      text: opts.cancelLabel || translate(lang, 'confirm.cancel'),
+    });
+    cancel.type = 'button';
+    cancel.onclick = () => this.finish(null);
+    const ok = actions.createEl('button', {
+      cls: 'ai-butler-confirm-btn is-primary',
+      text: opts.confirmLabel || translate(lang, 'rename.confirm'),
+    });
+    ok.type = 'button';
+    ok.onclick = () => this.finish(input.value);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        this.finish(input.value);
+      }
+    });
+    setTimeout(() => {
+      try {
+        if (!Platform.isMobile) {
+          input.focus({ preventScroll: true });
+          input.select();
+        } else {
+          cancel.focus({ preventScroll: true });
+        }
+      } catch (e) {}
+    }, 0);
+  }
+
+  onClose() {
+    this.contentEl.empty();
+    if (this.resolve) {
+      const resolve = this.resolve;
+      this.resolve = null;
+      resolve(null);
+    }
+  }
+}
+
+function promptDialog(app, opts) {
+  return new Promise((resolve) => {
+    if (document.querySelector('.modal.ai-butler-confirm-modal')) {
+      resolve(null);
+      return;
+    }
+    new ButlerPromptModal(app, opts, resolve).open();
+  });
+}
+
+class ButlerChoiceModal extends Modal {
+  constructor(app, opts, resolve) {
+    super(app);
+    this.opts = opts || {};
+    this.resolve = resolve;
+  }
+
+  finish(value) {
+    const resolve = this.resolve;
+    this.resolve = null;
+    this.close();
+    if (resolve) resolve(value);
+  }
+
+  onOpen() {
+    const opts = this.opts;
+    const lang = opts.lang || 'en';
+    this.modalEl.addClass('ai-butler-confirm-modal');
+    this.modalEl.addClass('ai-butler-choice-modal');
+    if (this.titleEl) this.titleEl.setText(opts.title || translate(lang, 'canvasPicker.title'));
+    const body = this.contentEl.createDiv({ cls: 'ai-butler-confirm-body' });
+    const icon = body.createDiv({ cls: 'ai-butler-confirm-icon' });
+    setIcon(icon, opts.icon || 'layout-dashboard');
+    const text = body.createDiv({ cls: 'ai-butler-confirm-text' });
+    if (opts.message) {
+      text.createDiv({ cls: 'ai-butler-confirm-message', text: opts.message });
+    }
+    const list = this.contentEl.createDiv({ cls: 'ai-butler-choice-list' });
+    for (const choice of opts.choices || []) {
+      const btn = list.createEl('button', { cls: 'ai-butler-choice-btn' });
+      btn.type = 'button';
+      const ic = btn.createSpan({ cls: 'ai-butler-choice-icon' });
+      setIcon(ic, 'layout-dashboard');
+      btn.createSpan({ text: choice.label });
+      btn.onclick = () => this.finish(choice.value);
+    }
+    const actions = this.contentEl.createDiv({ cls: 'ai-butler-confirm-actions' });
+    const cancel = actions.createEl('button', {
+      cls: 'ai-butler-confirm-btn is-secondary',
+      text: opts.cancelLabel || translate(lang, 'confirm.cancel'),
+    });
+    cancel.type = 'button';
+    cancel.onclick = () => this.finish(null);
+    setTimeout(() => {
+      try {
+        cancel.focus({ preventScroll: true });
+      } catch (e) {}
+    }, 0);
+  }
+
+  onClose() {
+    this.contentEl.empty();
+    if (this.resolve) {
+      const resolve = this.resolve;
+      this.resolve = null;
+      resolve(null);
+    }
+  }
+}
+
+function choiceDialog(app, opts) {
+  return new Promise((resolve) => {
+    if (document.querySelector('.modal.ai-butler-confirm-modal')) {
+      resolve(null);
+      return;
+    }
+    new ButlerChoiceModal(app, opts, resolve).open();
   });
 }
 
@@ -1554,6 +2001,21 @@ function renderButlerSettings(containerEl, plugin, redraw) {
       await plugin.saveAll();
     })
   );
+
+  new Setting(containerEl)
+    .setName(t('settings.testConnection'))
+    .setDesc(t('settings.testConnectionDesc'))
+    .addButton((b) =>
+      b.setButtonText(t('settings.testConnection')).onClick(async () => {
+        b.setDisabled(true);
+        new Notice(t('settings.testing'));
+        try {
+          await plugin.testConnection();
+        } finally {
+          b.setDisabled(false);
+        }
+      })
+    );
 
   new Setting(containerEl).setName(t('settings.embeddings')).setHeading();
 
@@ -1671,6 +2133,49 @@ function renderButlerSettings(containerEl, plugin, redraw) {
     );
 
   new Setting(containerEl)
+    .setName(t('settings.confirmWrites'))
+    .setDesc(t('settings.confirmWritesDesc'))
+    .addToggle((ta) =>
+      ta.setValue(plugin.settings.confirmWrites !== false).onChange(async (v) => {
+        plugin.settings.confirmWrites = v;
+        await plugin.saveAll();
+      })
+    );
+
+  new Setting(containerEl)
+    .setName(t('settings.backupWrites'))
+    .setDesc(t('settings.backupWritesDesc'))
+    .addToggle((ta) =>
+      ta.setValue(plugin.settings.backupWrites !== false).onChange(async (v) => {
+        plugin.settings.backupWrites = v;
+        await plugin.saveAll();
+      })
+    );
+
+  new Setting(containerEl)
+    .setName(t('settings.noteFolder'))
+    .setDesc(t('settings.noteFolderDesc'))
+    .addText((ta) =>
+      ta.setValue(plugin.settings.noteFolder || 'AI Butler').onChange(async (v) => {
+        plugin.settings.noteFolder = v.trim();
+        await plugin.saveAll();
+      })
+    );
+
+  new Setting(containerEl)
+    .setName(t('settings.requestTimeout'))
+    .setDesc(t('settings.requestTimeoutDesc'))
+    .addText((ta) =>
+      ta.setValue(String(plugin.settings.requestTimeout)).onChange(async (v) => {
+        const n = parseInt(v, 10);
+        if (!Number.isNaN(n) && n > 0) {
+          plugin.settings.requestTimeout = n;
+          await plugin.saveAll();
+        }
+      })
+    );
+
+  new Setting(containerEl)
     .setName(t('settings.openOnStartup'))
     .addToggle((ta) =>
       ta.setValue(!!plugin.settings.openOnStartup).onChange(async (v) => {
@@ -1735,6 +2240,8 @@ class AiButlerPlugin extends Plugin {
     this.streaming = false;
     this.currentReq = null;
     this.aborted = false;
+    this.runSeq = 0;
+    this.activeRun = null;
     this.snapshot = null;
     this.refreshTimer = null;
     this.embeddings = null;
@@ -1846,7 +2353,10 @@ class AiButlerPlugin extends Plugin {
     if (!view || this.streaming) return;
     const draft = view.inputEl ? view.inputEl.value : '';
     view.renderShell();
-    if (draft && view.inputEl) view.inputEl.value = draft;
+    if (draft && view.inputEl) {
+      view.inputEl.value = draft;
+      view.resizeInput();
+    }
     view.renderMessages();
     view.updateBadge(this.snapshot ? this.snapshot.meta : null);
     view.setStatus('');
@@ -1960,6 +2470,81 @@ class AiButlerPlugin extends Plugin {
     return null;
   }
 
+  buildTextSection(textItems) {
+    const fullLimit = this.indexFullLimit || 400;
+    const groupLimit = this.indexGroupLimit || 80;
+    if (textItems.length <= fullLimit) {
+      return {
+        compact: false,
+        heading: this.t('index.textHeading'),
+        lines: textItems.map((f) => `- ${f.path} (${sizeLabel(f.stat.size)})`),
+      };
+    }
+    const root = [];
+    const nested = [];
+    for (const f of textItems) {
+      const parts = f.path.split('/');
+      if (parts.length === 1) root.push(f);
+      else nested.push(f);
+    }
+    const countGroups = (depth) => {
+      const seen = new Set();
+      for (const f of nested) {
+        const parts = f.path.split('/');
+        seen.add(parts.slice(0, Math.min(depth, parts.length - 1)).join('/'));
+      }
+      return seen.size;
+    };
+    let depth = 1;
+    for (let d = 1; d <= 8; d++) {
+      const count = countGroups(d);
+      if (count <= groupLimit) depth = d;
+      else break;
+    }
+    const extsText = (extMap) =>
+      [...extMap.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([ext, count]) => this.t('index.extCount', { ext, count }))
+        .join(this.t('index.extSep'));
+    const groups = new Map();
+    for (const f of nested) {
+      const parts = f.path.split('/');
+      const folder = parts.slice(0, Math.min(depth, parts.length - 1)).join('/');
+      let g = groups.get(folder);
+      if (!g) {
+        g = { count: 0, exts: new Map() };
+        groups.set(folder, g);
+      }
+      g.count++;
+      const ext = (f.extension || 'file').toLowerCase();
+      g.exts.set(ext, (g.exts.get(ext) || 0) + 1);
+    }
+    const lines = [this.t('index.compactNote')];
+    if (root.length > 40) {
+      const rootExts = new Map();
+      for (const f of root) {
+        const ext = (f.extension || 'file').toLowerCase();
+        rootExts.set(ext, (rootExts.get(ext) || 0) + 1);
+      }
+      lines.push(this.t('index.rootGroup', { count: root.length, exts: extsText(rootExts) }));
+    } else {
+      for (const f of root.sort((a, b) => a.path.localeCompare(b.path))) {
+        lines.push(`- ${f.path} (${sizeLabel(f.stat.size)})`);
+      }
+    }
+    for (const folder of [...groups.keys()].sort((a, b) => a.localeCompare(b))) {
+      const g = groups.get(folder);
+      lines.push(
+        this.t('index.folderGroup', {
+          folder,
+          count: g.count,
+          exts: extsText(g.exts),
+        })
+      );
+    }
+    return { compact: true, heading: this.t('index.textHeadingCompact'), lines };
+  }
+
   async buildIndex() {
     const files = this.app.vault
       .getFiles()
@@ -1993,8 +2578,9 @@ class AiButlerPlugin extends Plugin {
     );
     lines.push(this.t('index.guide'));
     lines.push('');
-    lines.push(this.t('index.textHeading'));
-    for (const f of textItems) lines.push(`- ${f.path} (${sizeLabel(f.stat.size)})`);
+    const textSection = this.buildTextSection(textItems);
+    lines.push(textSection.heading);
+    for (const line of textSection.lines) lines.push(line);
     lines.push('');
     lines.push(this.t('index.otherHeading'));
     const groups = new Map();
@@ -2018,6 +2604,7 @@ class AiButlerPlugin extends Plugin {
       binaryItems: binaryItems.length,
       indexTokens: estTokens(text),
       chars: text.length,
+      compact: !!textSection.compact,
     };
     return { text, meta };
   }
@@ -2050,13 +2637,211 @@ class AiButlerPlugin extends Plugin {
     }
   }
 
+  createRun() {
+    const seconds = Math.max(5, parseInt(this.settings.requestTimeout, 10) || 120);
+    const run = {
+      id: ++this.runSeq,
+      aborted: false,
+      cancel: null,
+      onAbort: null,
+      timeoutMs: seconds * 1000,
+    };
+    this.activeRun = run;
+    return run;
+  }
+
   stopStream() {
+    const run = this.activeRun;
     this.aborted = true;
-    if (this.currentReq) {
+    if (!run) {
+      if (this.currentReq) {
+        try {
+          this.currentReq.destroy();
+        } catch (e) {}
+      }
+      return;
+    }
+    run.aborted = true;
+    if (run.cancel) {
       try {
-        this.currentReq.destroy();
+        run.cancel();
+      } catch (e) {}
+      run.cancel = null;
+    }
+    if (run.onAbort) {
+      const cb = run.onAbort;
+      run.onAbort = null;
+      try {
+        cb();
       } catch (e) {}
     }
+    if (this.activeRun === run) this.activeRun = null;
+  }
+
+  async requestWithTimeout(req, run, timeoutMs) {
+    const ms = timeoutMs || (run && run.timeoutMs) || 120000;
+    const seconds = Math.round(ms / 1000);
+    let timer = null;
+    let cancel = null;
+    const guard = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(this.t('tool.err.timeout', { seconds })));
+      }, ms);
+      cancel = () => reject(new Error('__aborted__'));
+      if (run) run.cancel = cancel;
+    });
+    try {
+      return await Promise.race([requestUrl(req), guard]);
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (run && run.cancel === cancel) run.cancel = null;
+    }
+  }
+
+  getNoteFolder() {
+    const raw = String(this.settings.noteFolder || 'AI Butler')
+      .replace(/\\/g, '/')
+      .trim();
+    const path = normalizePath(raw).replace(/^\/+|\/+$/g, '');
+    return path || 'AI Butler';
+  }
+
+  async backupContent(kind, path, content) {
+    if (this.settings.backupWrites === false) return '';
+    try {
+      const dir = `${this.app.vault.configDir}/plugins/ai-butler/backups`;
+      try {
+        await this.app.vault.adapter.mkdir(dir);
+      } catch (e) {}
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const safe = String(path || 'unknown')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .slice(-80);
+      const file = `${dir}/${stamp}-${kind}-${randomHex(3)}-${safe}.json`;
+      await this.app.vault.adapter.write(
+        file,
+        JSON.stringify(
+          { at: new Date().toISOString(), kind, path, content: String(content ?? '') },
+          null,
+          2
+        )
+      );
+      return file;
+    } catch (e) {
+      new Notice(this.t('notice.backupFailed', { msg: e && e.message ? e.message : String(e) }));
+      return '';
+    }
+  }
+
+  buildWritePreview(name, args) {
+    const clip = (s, n) => {
+      const text = String(s ?? '');
+      return text.length > n ? text.slice(0, n) + '…' : text;
+    };
+    const opKey = {
+      create_card: 'writeConfirm.op.createCard',
+      update_card: 'writeConfirm.op.updateCard',
+      connect_nodes: 'writeConfirm.op.connectNodes',
+      write_note: 'writeConfirm.op.writeNote',
+    }[name];
+    if (!opKey) return '';
+    let op = this.t(opKey);
+    if ((name === 'write_note' || name === 'update_card') && args.mode === 'append') {
+      op += this.t('writeConfirm.append');
+    } else if (name === 'write_note' && args.mode === 'overwrite') {
+      op += this.t('writeConfirm.overwrite');
+    }
+    const lines = [this.t('writeConfirm.operation', { op })];
+    if (name === 'write_note') {
+      let p = normalizePath(String(args.path || '')) || '(?)';
+      if (!/\.[a-z0-9]+$/i.test(p)) p += '.md';
+      lines.push(this.t('writeConfirm.targetNote', { path: p }));
+      lines.push(this.t('writeConfirm.content', { content: clip(args.content, 700) || ' ' }));
+      return lines.join('\n');
+    }
+    const canvas = this.resolveCanvasPath(args.canvas) || '?';
+    lines.push(this.t('writeConfirm.targetCanvas', { path: canvas }));
+    if (name === 'create_card') {
+      if (args.parent_node_id) {
+        lines.push(this.t('writeConfirm.parent', { id: args.parent_node_id }));
+      }
+      if (args.color) lines.push(this.t('writeConfirm.color', { color: args.color }));
+      lines.push(this.t('writeConfirm.content', { content: clip(args.text, 700) || ' ' }));
+    } else if (name === 'update_card') {
+      lines.push(this.t('writeConfirm.node', { id: args.node_id || '?' }));
+      lines.push(this.t('writeConfirm.content', { content: clip(args.text, 700) || ' ' }));
+    } else if (name === 'connect_nodes') {
+      const label = args.label ? this.t('writeConfirm.label', { label: args.label }) : '';
+      lines.push(
+        this.t('writeConfirm.connection', {
+          from: args.from_node_id || '?',
+          to: args.to_node_id || '?',
+          label,
+        })
+      );
+    }
+    return lines.join('\n');
+  }
+
+  async testConnection() {
+    const base = (this.settings.baseUrl || '').replace(/\/+$/, '');
+    if (!base) {
+      new Notice(this.t('settings.testFailed', { msg: this.t('settings.baseUrlEmpty') }));
+      return;
+    }
+    let chatError = '';
+    try {
+      const res = await this.requestWithTimeout(
+        {
+          url: base + '/chat/completions',
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + this.settings.apiKey,
+            'User-Agent': 'obsidian-ai-butler/1.0',
+            'x-opencode-session': this.sessionId,
+          },
+          body: JSON.stringify({
+            model: this.settings.model,
+            messages: [{ role: 'user', content: 'ping' }],
+            stream: false,
+            temperature: 0,
+            max_tokens: 8,
+          }),
+          throw: false,
+        },
+        null
+      );
+      if (res.status >= 400) {
+        let msg = res.text || '';
+        try {
+          const j = JSON.parse(res.text || '{}');
+          msg = (j.error && (j.error.message || j.error.type)) || j.message || msg;
+        } catch (e) {}
+        throw new Error('HTTP ' + res.status + ': ' + String(msg).slice(0, 300));
+      }
+    } catch (e) {
+      chatError = e && e.message ? e.message : String(e);
+    }
+    if (chatError) {
+      new Notice(this.t('settings.testFailed', { msg: chatError }));
+      return;
+    }
+    let embError = '';
+    if (this.settings.embeddingBaseUrl && this.settings.embeddingModel) {
+      try {
+        const vectors = await this.embedTexts(['connection test']);
+        const dims = vectors && vectors[0] ? vectors[0].length : 0;
+        if (!dims) throw new Error(this.t('embedding.empty'));
+        new Notice(this.t('settings.testOk', { dims }));
+        return;
+      } catch (e) {
+        embError = e && e.message ? e.message : String(e);
+      }
+    } else {
+      embError = this.t('settings.embeddingsMissing');
+    }
+    new Notice(this.t('settings.testOkChatOnly', { msg: embError }));
   }
 
   embeddingDims() {
@@ -2439,6 +3224,20 @@ class AiButlerPlugin extends Plugin {
       args = argsJson ? JSON.parse(argsJson) : {};
     } catch (e) {
       return this.t('tool.err.badJson', { raw: String(argsJson).slice(0, 200) });
+    }
+    if (
+      this.settings.confirmWrites !== false &&
+      ['create_card', 'update_card', 'connect_nodes', 'write_note'].includes(name)
+    ) {
+      const ok = await confirmDialog(this.app, {
+        lang: this.lang,
+        icon: 'pencil',
+        title: this.t('writeConfirm.title'),
+        message: this.buildWritePreview(name, args),
+        confirmLabel: this.t('writeConfirm.confirm'),
+        details: true,
+      });
+      if (!ok) return this.t('writeConfirm.cancelled');
     }
     let out;
     try {
@@ -2989,6 +3788,7 @@ class AiButlerPlugin extends Plugin {
     const view = this.getCanvasView(path);
     if (view && view.canvas) {
       const data = view.canvas.getData();
+      await this.backupContent('canvas', path, JSON.stringify(data, null, '\t'));
       const res = await mutator(data);
       view.canvas.importData(data);
       if (view.canvas.requestFrame) await view.canvas.requestFrame();
@@ -2999,9 +3799,16 @@ class AiButlerPlugin extends Plugin {
     if (!file || file.extension.toLowerCase() !== 'canvas') {
       throw new Error(this.t('tool.err.canvasNotFoundSimple', { path }));
     }
+    let raw = '';
+    try {
+      raw = await this.app.vault.read(file);
+    } catch (e) {
+      throw new Error(this.t('tool.err.canvasParseFailed'));
+    }
+    await this.backupContent('canvas', path, raw);
     let data;
     try {
-      data = JSON.parse(await this.app.vault.read(file));
+      data = JSON.parse(raw);
     } catch (e) {
       throw new Error(this.t('tool.err.canvasParseFailed'));
     }
@@ -3152,10 +3959,22 @@ class AiButlerPlugin extends Plugin {
         return this.t('tool.err.folderNotNote', { path: p });
       }
       if (mode === 'append') {
+        if (this.settings.backupWrites !== false) {
+          try {
+            const old = await this.app.vault.read(existing);
+            await this.backupContent('note', existing.path, old);
+          } catch (e) {}
+        }
         await this.app.vault.process(existing, (data) => data + content);
         return this.t('tool.note.appended', { path: p });
       }
       if (mode === 'overwrite') {
+        if (this.settings.backupWrites !== false) {
+          try {
+            const old = await this.app.vault.read(existing);
+            await this.backupContent('note', existing.path, old);
+          } catch (e) {}
+        }
         await this.app.vault.modify(existing, content);
         return this.t('tool.note.overwrote', { path: p });
       }
@@ -3169,24 +3988,28 @@ class AiButlerPlugin extends Plugin {
     return this.t('tool.note.created', { path: p });
   }
 
-  async runAgent(payload, handlers) {
-    this.aborted = false;
+  async runAgent(payload, handlers, run) {
+    const activeRun = run || this.activeRun || this.createRun();
     const messages = payload.slice();
     const maxRounds = Math.max(1, parseInt(this.settings.maxToolRounds, 10) || 50);
 
     for (let round = 0; round < maxRounds; round++) {
+      if (activeRun.aborted) {
+        handlers.onDone(true);
+        return;
+      }
       let res;
       try {
-        res = await this.requestOnce(messages, handlers, true);
+        res = await this.requestOnce(messages, handlers, true, activeRun);
       } catch (e) {
-        if (this.aborted) {
+        if (activeRun.aborted) {
           handlers.onDone(true);
         } else {
           handlers.onError(e);
         }
         return;
       }
-      if (res.aborted) {
+      if (activeRun.aborted || res.aborted) {
         handlers.onDone(true);
         return;
       }
@@ -3201,13 +4024,19 @@ class AiButlerPlugin extends Plugin {
           })),
         });
         for (const tc of res.toolCalls) {
-          if (handlers.onTool) handlers.onTool(tc.name, tc.args || '{}');
+          if (activeRun.aborted) {
+            handlers.onDone(true);
+            return;
+          }
+          if (handlers.onTool) {
+            handlers.onTool(tc.name, tc.args || '{}', round + 1, maxRounds);
+          }
           const out = await this.executeTool(tc.name, tc.args || '{}');
+          if (activeRun.aborted) {
+            handlers.onDone(true);
+            return;
+          }
           messages.push({ role: 'tool', tool_call_id: tc.id, content: out });
-        }
-        if (this.aborted) {
-          handlers.onDone(true);
-          return;
         }
         if (res.content && res.content.trim()) handlers.onDelta('\n\n');
         continue;
@@ -3217,19 +4046,23 @@ class AiButlerPlugin extends Plugin {
     }
 
     // Tool-call round limit reached: disable tools and force a final answer.
+    if (activeRun.aborted) {
+      handlers.onDone(true);
+      return;
+    }
     messages.push({
       role: 'user',
       content: this.t('tool.roundLimit'),
     });
     try {
-      const finalRes = await this.requestOnce(messages, handlers, false);
-      if (finalRes.aborted) {
+      const finalRes = await this.requestOnce(messages, handlers, false, activeRun);
+      if (activeRun.aborted || finalRes.aborted) {
         handlers.onDone(true);
         return;
       }
       handlers.onDone(false);
     } catch (e) {
-      if (this.aborted) {
+      if (activeRun.aborted) {
         handlers.onDone(true);
       } else {
         handlers.onError(e);
@@ -3237,7 +4070,8 @@ class AiButlerPlugin extends Plugin {
     }
   }
 
-  async requestOnce(messages, handlers, allowTools = true) {
+  async requestOnce(messages, handlers, allowTools = true, run = null) {
+    const activeRun = run || this.activeRun;
     const base = (this.settings.baseUrl || '').replace(/\/+$/, '');
     const tools = allowTools ? this.buildTools() : [];
     const bodyObj = {
@@ -3251,24 +4085,28 @@ class AiButlerPlugin extends Plugin {
     }
     let res;
     try {
-      res = await requestUrl({
-        url: base + '/chat/completions',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + this.settings.apiKey,
-          'User-Agent': 'obsidian-ai-butler/1.0',
-          'x-opencode-session': this.sessionId,
+      res = await this.requestWithTimeout(
+        {
+          url: base + '/chat/completions',
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + this.settings.apiKey,
+            'User-Agent': 'obsidian-ai-butler/1.0',
+            'x-opencode-session': this.sessionId,
+          },
+          body: JSON.stringify(bodyObj),
+          throw: false,
         },
-        body: JSON.stringify(bodyObj),
-        throw: false,
-      });
-    } catch (e) {
-      throw new Error(
-        this.t('tool.err.requestFailed', { msg: e && e.message ? e.message : String(e) })
+        activeRun
       );
+    } catch (e) {
+      if (activeRun && activeRun.aborted) {
+        return { content: '', toolCalls: [], aborted: true };
+      }
+      throw e instanceof Error ? e : new Error(e && e.message ? e.message : String(e));
     }
-    if (this.aborted) return { content: '', toolCalls: [], aborted: true };
+    if (activeRun && activeRun.aborted) return { content: '', toolCalls: [], aborted: true };
     if (res.status >= 400) {
       let msg = res.text || '';
       try {
@@ -3283,6 +4121,7 @@ class AiButlerPlugin extends Plugin {
     } catch (e) {
       throw new Error(this.t('tool.err.modelNotJson'));
     }
+    if (activeRun && activeRun.aborted) return { content: '', toolCalls: [], aborted: true };
     const choice = j.choices && j.choices[0];
     const msg = (choice && choice.message) || {};
     const content = msg.content || '';
@@ -3299,7 +4138,32 @@ class AiButlerPlugin extends Plugin {
 
   async putOnCanvas(text) {
     if (!text) return;
-    const leaf = this.getTargetCanvasLeaf('');
+    const leaves = this.getCanvasLeaves().filter((l) => this.getCanvasViewFromLeaf(l));
+    if (!leaves.length) {
+      new Notice(this.t('notice.openCanvasForPut'));
+      return;
+    }
+    let leaf = null;
+    if (leaves.length === 1) {
+      leaf = leaves[0];
+    } else {
+      const current = this.getTargetCanvasLeaf('');
+      const ordered = current ? [current, ...leaves.filter((l) => l !== current)] : leaves;
+      const choice = await choiceDialog(this.app, {
+        lang: this.lang,
+        title: this.t('canvasPicker.title'),
+        message: this.t('canvasPicker.desc'),
+        choices: ordered
+          .filter((l) => l && l.view && l.view.file)
+          .map((l) => ({ label: l.view.file.path, value: l })),
+      });
+      if (!choice) return;
+      leaf = choice;
+    }
+    await this.putOnCanvasToLeaf(leaf, text);
+  }
+
+  async putOnCanvasToLeaf(leaf, text) {
     const view = leaf && leaf.view;
     if (!view || !view.file || view.getViewType() !== 'canvas') {
       new Notice(this.t('notice.openCanvasForPut'));
@@ -3334,14 +4198,40 @@ class AiButlerPlugin extends Plugin {
 
   async saveAsNote(text) {
     if (!text) return;
-    const folder = 'AI Butler';
+    const folder = this.getNoteFolder();
     try {
-      if (!this.app.vault.getAbstractFileByPath(folder)) {
-        await this.app.vault.createFolder(folder);
-      }
+      await this.ensureFolder(folder);
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       const path = `${folder}/${this.t('note.filenamePrefix')}-${stamp}.md`;
       await this.app.vault.create(path, text);
+      new Notice(this.t('notice.savedNote', { path }));
+    } catch (e) {
+      new Notice(this.t('notice.saveNoteFailed', { msg: e.message }));
+    }
+  }
+
+  async exportCurrentSession() {
+    const session = this.currentSession();
+    const msgs = Array.isArray(session.messages) ? session.messages : [];
+    if (!msgs.length) {
+      new Notice(this.t('sessions.exportEmpty'));
+      return;
+    }
+    const title = session.title || this.t('default.title');
+    const lines = [`# ${title}`, '', `_${new Date().toLocaleString()}_`, ''];
+    for (const m of msgs) {
+      lines.push(`## ${m.role === 'user' ? this.t('sessions.exportUser') : 'AI Butler'}`);
+      lines.push('');
+      lines.push(m.content || '');
+      lines.push('');
+    }
+    const folder = this.getNoteFolder();
+    try {
+      await this.ensureFolder(folder);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const safeTitle = title.replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 40) || 'chat';
+      const path = `${folder}/${this.t('sessions.exportPrefix')}-${safeTitle}-${stamp}.md`;
+      await this.app.vault.create(path, lines.join('\n'));
       new Notice(this.t('notice.savedNote', { path }));
     } catch (e) {
       new Notice(this.t('notice.saveNoteFailed', { msg: e.message }));
