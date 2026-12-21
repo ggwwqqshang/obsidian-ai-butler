@@ -10,6 +10,7 @@ An AI chat assistant for Obsidian that can read and write your vault and canvase
   - `create_card`, `update_card`, `connect_nodes`, `write_note` (can be disabled in settings)
 - **Hybrid search** — keyword search plus semantic search over notes and canvas nodes, with embeddings from any OpenAI-compatible endpoint.
 - **Canvas aware** — reads canvas nodes and edges, places answers on the active canvas, and can create or connect cards.
+- **English & Chinese UI** — follows Obsidian's language automatically by default, with a manual override in settings. The interface, built-in system prompt, tool descriptions, and dialogs are localized.
 - **Mobile friendly** — works on desktop and Obsidian mobile/tablet using Obsidian's `requestUrl`; no Node.js APIs. On mobile the header becomes a labeled touch toolbar and all actions use large touch targets.
 - **Polished in-app dialogs** — settings open in a plugin dialog, and clearing a session or deleting sessions/messages uses a styled confirmation dialog instead of the browser prompt.
 - **Bring your own provider** — defaults to an OpenAI-compatible endpoint (OpenCode Go) and can be pointed at any compatible API.
@@ -25,6 +26,7 @@ Open **Settings → AI Butler** and fill in:
 
 | Setting | Example |
 | --- | --- |
+| Language | Auto (follow Obsidian), 中文, or English |
 | Base URL | `https://opencode.ai/zen/go/v1` |
 | API Key | your provider key |
 | Model | `deepseek-v4.1-flash` |
@@ -34,6 +36,8 @@ Open **Settings → AI Butler** and fill in:
 | Embedding API Key | leave empty to reuse the API key |
 
 Any OpenAI-compatible chat and embeddings provider can be used. If semantic search is unavailable, keyword search still works.
+
+By default the plugin follows Obsidian's interface language (Chinese or English; other languages fall back to English). You can override it at **Settings → AI Butler → Language**.
 
 ## Usage
 
