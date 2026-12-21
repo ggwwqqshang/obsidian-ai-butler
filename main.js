@@ -3,6 +3,7 @@ const {
   ItemView,
   Notice,
   MarkdownRenderer,
+  Modal,
   PluginSettingTab,
   Setting,
   setIcon,
@@ -97,23 +98,39 @@ function uuid() {
 
 async function copyText(text) {
   try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text);
       return true;
     }
   } catch (e) {}
+  const ta = document.createElement('textarea');
   try {
-    const ta = document.createElement('textarea');
     ta.value = text;
+    ta.setAttribute('readonly', '');
     ta.className = 'ai-butler-copy-helper';
     document.body.appendChild(ta);
+    try {
+      ta.focus({ preventScroll: true });
+    } catch (e) {
+      ta.focus();
+    }
     ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
+    ta.setSelectionRange(0, text.length);
+    return document.execCommand('copy');
   } catch (e) {
     return false;
+  } finally {
+    ta.remove();
   }
+}
+
+function nodeDataText(data) {
+  const d = data || {};
+  let content = d.text ? stripImages(String(d.text)) : '';
+  if (!content && d.file) content = `file: ${d.file}${d.subpath ? '#' + d.subpath : ''}`;
+  if (!content && d.url) content = `url: ${d.url}`;
+  if (!content && d.label) content = `label: ${stripImages(String(d.label))}`;
+  return content;
 }
 
 function hashString(s) {
@@ -252,29 +269,28 @@ class ButlerView extends ItemView {
     this.badgeEl = titles.createDiv({ cls: 'ai-butler-badge', text: '正在读取目录…' });
 
     const actions = header.createDiv({ cls: 'ai-butler-header-actions' });
-    const addIconButton = (icon, title, fn) => {
+    const addHeaderButton = (icon, label, title, fn) => {
       const b = actions.createEl('button', { cls: 'ai-butler-iconbtn' });
+      b.type = 'button';
       b.title = title;
       b.setAttr('aria-label', title);
-      setIcon(b, icon);
-      b.onclick = fn;
+      const ic = b.createSpan({ cls: 'ai-butler-iconbtn-icon' });
+      setIcon(ic, icon);
+      b.createSpan({ cls: 'ai-butler-iconbtn-label', text: label });
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        fn();
+      });
       return b;
     };
-    this.sessionBtn = addIconButton('messages-square', '会话列表', () => this.toggleSessions());
-    addIconButton('plus', '新会话', () => this.newSession());
-    addIconButton('eraser', '清空当前会话', () => this.clearChat());
-    addIconButton('settings', '设置', () => {
-      try {
-        if (this.app.setting && this.app.setting.open) {
-          this.app.setting.open();
-          if (this.app.setting.openTabById) this.app.setting.openTabById('ai-butler');
-          return;
-        }
-      } catch (e) {}
-      try {
-        this.app.commands.executeCommandById('app:open-settings');
-      } catch (e) {}
-    });
+    this.sessionBtn = addHeaderButton('messages-square', '会话', '会话列表', () =>
+      this.toggleSessions()
+    );
+    this.sessionBtn.setAttr('aria-expanded', 'false');
+    addHeaderButton('plus', '新会话', '新会话', () => this.newSession());
+    addHeaderButton('eraser', '清空', '清空当前会话', () => this.clearChat());
+    addHeaderButton('settings', '设置', '设置', () => this.openSettings());
 
     this.sessionWrap = root.createDiv({ cls: 'ai-butler-sessions-wrap' });
     this.sessionWrap.addClass('is-hidden');
@@ -285,15 +301,14 @@ class ButlerView extends ItemView {
     this.quickBtns = [];
     const addQuick = (icon, label, fn) => {
       const b = quick.createEl('button', { cls: 'ai-butler-chip' });
+      b.type = 'button';
       const ic = b.createSpan({ cls: 'ai-butler-chip-icon' });
       setIcon(ic, icon);
       b.createSpan({ text: label });
       b.onclick = fn;
       this.quickBtns.push(b);
     };
-    addQuick('layout-dashboard', '总结当前画布', () =>
-      this.sendText('请总结当前画布的全部节点与连线：主线是什么、有哪些支线、哪里还没展开？')
-    );
+    addQuick('layout-dashboard', '总结当前画布', () => this.summarizeCanvas());
     addQuick('sparkles', '解释选中卡片', () => this.explainSelection());
     addQuick('list', '全局盘点', () =>
       this.sendText('请通读整个仓库：列出主要主题、它们之间的关系、重复或矛盾的地方，以及最应该补上的缺口。')
@@ -311,9 +326,8 @@ class ButlerView extends ItemView {
     });
 
     this.sendBtn = inputWrap.createEl('button', { cls: 'ai-butler-sendbtn' });
-    this.sendBtn.setAttr('aria-label', '发送');
-    setIcon(this.sendBtn, 'arrow-up');
-    this.sendBtn.onclick = () => this.onSend();
+    this.sendBtn.type = 'button';
+    this.updateSendButton(false);
 
     const statusRow = composer.createDiv({ cls: 'ai-butler-statusbar' });
     this.statusEl = statusRow.createSpan({ cls: 'ai-butler-status' });
@@ -324,16 +338,36 @@ class ButlerView extends ItemView {
     this.refreshSessionsPanel();
   }
 
-  toggleSessions() {
-    this.sessionsOpen = !this.sessionsOpen;
-    if (this.sessionBtn) this.sessionBtn.classList.toggle('is-active', this.sessionsOpen);
+  setSessionsOpen(open) {
+    this.sessionsOpen = !!open;
+    if (this.sessionBtn) {
+      this.sessionBtn.classList.toggle('is-active', this.sessionsOpen);
+      this.sessionBtn.setAttr('aria-expanded', this.sessionsOpen ? 'true' : 'false');
+    }
     this.refreshSessionsPanel();
+  }
+
+  toggleSessions() {
+    this.setSessionsOpen(!this.sessionsOpen);
   }
 
   refreshSessionsPanel() {
     if (!this.sessionWrap) return;
     this.sessionWrap.classList.toggle('is-hidden', !this.sessionsOpen);
-    if (this.sessionsOpen) this.renderSessionsPanel();
+    if (this.sessionsOpen) {
+      this.renderSessionsPanel();
+    } else {
+      this.sessionWrap.empty();
+    }
+  }
+
+  openSettings() {
+    if (document.querySelector('.modal.ai-butler-settings-modal')) return;
+    try {
+      new ButlerSettingsModal(this.app, this.plugin).open();
+    } catch (e) {
+      new Notice('打开设置失败：' + (e && e.message ? e.message : String(e)));
+    }
   }
 
   renderSessionsPanel() {
@@ -345,8 +379,10 @@ class ButlerView extends ItemView {
     const head = box.createDiv({ cls: 'ai-butler-sessions-head' });
     head.createSpan({ cls: 'ai-butler-ctx-title', text: '会话' });
     const add = head.createEl('button', { cls: 'ai-butler-ctx-btn', text: '+ 新会话' });
+    add.type = 'button';
     add.onclick = () => this.newSession();
     const collapse = head.createEl('button', { cls: 'ai-butler-ctx-collapse', text: '收起' });
+    collapse.type = 'button';
     collapse.onclick = () => this.toggleSessions();
 
     const body = box.createDiv({ cls: 'ai-butler-sessions-body' });
@@ -357,17 +393,22 @@ class ButlerView extends ItemView {
       const row = body.createDiv({
         cls: 'ai-butler-session' + (s.id === plugin.activeSessionId ? ' is-active' : ''),
       });
-      const main = row.createDiv({ cls: 'ai-butler-session-main' });
-      main.createDiv({ cls: 'ai-butler-session-name', text: s.title || '新会话' });
-      main.createDiv({
+      const main = row.createEl('button', { cls: 'ai-butler-session-main' });
+      main.type = 'button';
+      main.setAttr('aria-label', `切换到会话：${s.title || '新会话'}`);
+      main.createSpan({ cls: 'ai-butler-session-name', text: s.title || '新会话' });
+      main.createSpan({
         cls: 'ai-butler-session-meta',
         text: `${(s.messages || []).length} 条 · ${this.formatTime(s.updatedAt)}`,
       });
       main.onclick = () => this.switchSession(s.id);
       const del = row.createEl('button', { cls: 'ai-butler-session-del' });
+      del.type = 'button';
       del.title = '删除会话';
-      del.setAttr('aria-label', '删除会话');
-      setIcon(del, 'trash-2');
+      del.setAttr('aria-label', `删除会话：${s.title || '新会话'}`);
+      const delIcon = del.createSpan({ cls: 'ai-butler-session-del-icon' });
+      setIcon(delIcon, 'trash-2');
+      del.createSpan({ cls: 'ai-butler-session-del-label', text: '删除' });
       del.onclick = (e) => {
         e.stopPropagation();
         this.deleteSession(s.id);
@@ -389,9 +430,7 @@ class ButlerView extends ItemView {
     }
     this.plugin.createSession('新会话');
     this.plugin.saveAll();
-    this.sessionsOpen = false;
-    if (this.sessionBtn) this.sessionBtn.classList.remove('is-active');
-    this.refreshSessionsPanel();
+    this.setSessionsOpen(false);
     this.renderMessages();
     this.setStatus('');
   }
@@ -401,26 +440,39 @@ class ButlerView extends ItemView {
       new Notice('正在生成中，先停止再试。');
       return;
     }
-    if (id === this.plugin.activeSessionId) return;
+    if (id === this.plugin.activeSessionId) {
+      this.setSessionsOpen(false);
+      return;
+    }
     this.plugin.activeSessionId = id;
     this.plugin.saveAll();
-    this.sessionsOpen = false;
-    if (this.sessionBtn) this.sessionBtn.classList.remove('is-active');
-    this.refreshSessionsPanel();
+    this.setSessionsOpen(false);
     this.renderMessages();
     this.setStatus('');
   }
 
-  deleteSession(id) {
+  async deleteSession(id) {
     if (this.busy) {
       new Notice('正在生成中，先停止再试。');
       return;
     }
-    if (!window.confirm('删除这个会话？')) return;
+    const target = this.plugin.sessions.find((s) => s.id === id);
+    if (!target) return;
+    const count = Array.isArray(target.messages) ? target.messages.length : 0;
+    const ok = await confirmDialog(this.app, {
+      icon: 'trash-2',
+      title: '删除这个会话？',
+      message: `「${target.title || '新会话'}」里的 ${count} 条消息会一起删除，且无法恢复。`,
+      confirmLabel: '删除会话',
+      danger: true,
+    });
+    if (!ok || this.busy) return;
+    if (!this.plugin.sessions.some((s) => s.id === id)) return;
     this.plugin.deleteSession(id);
-    this.plugin.saveAll();
+    await this.plugin.saveAll();
     this.renderSessionsPanel();
     this.renderMessages();
+    this.setStatus('');
   }
 
   onSend() {
@@ -430,14 +482,24 @@ class ButlerView extends ItemView {
     this.sendText(text);
   }
 
+  updateSendButton(busy) {
+    if (!this.sendBtn) return;
+    this.sendBtn.empty();
+    const icon = this.sendBtn.createSpan({ cls: 'ai-butler-sendbtn-icon' });
+    setIcon(icon, busy ? 'square' : 'arrow-up');
+    this.sendBtn.createSpan({
+      cls: 'ai-butler-sendbtn-label',
+      text: busy ? '停止' : '发送',
+    });
+    this.sendBtn.classList.toggle('is-busy', busy);
+    this.sendBtn.setAttr('aria-label', busy ? '停止生成' : '发送');
+    this.sendBtn.onclick = busy ? () => this.plugin.stopStream() : () => this.onSend();
+  }
+
   setBusy(busy) {
     this.busy = busy;
     this.inputEl.disabled = busy;
-    this.sendBtn.empty();
-    setIcon(this.sendBtn, busy ? 'square' : 'arrow-up');
-    this.sendBtn.classList.toggle('is-busy', busy);
-    this.sendBtn.setAttr('aria-label', busy ? '停止' : '发送');
-    this.sendBtn.onclick = busy ? () => this.plugin.stopStream() : () => this.onSend();
+    this.updateSendButton(busy);
     for (const b of this.quickBtns) b.disabled = busy;
   }
 
@@ -481,6 +543,7 @@ class ButlerView extends ItemView {
       const chips = empty.createDiv({ cls: 'ai-butler-empty-chips' });
       const addSuggestion = (label) => {
         const b = chips.createEl('button', { cls: 'ai-butler-suggestion', text: label });
+        b.type = 'button';
         b.onclick = () => this.sendText(label);
       };
       addSuggestion('这个仓库讲了什么？');
@@ -506,6 +569,7 @@ class ButlerView extends ItemView {
       const actions = wrap.createDiv({ cls: 'ai-butler-actions' });
       const addAction = (icon, label, fn) => {
         const b = actions.createEl('button', { cls: 'ai-butler-action' });
+        b.type = 'button';
         const ic = b.createSpan({ cls: 'ai-butler-action-icon' });
         setIcon(ic, icon);
         b.createSpan({ text: label });
@@ -513,7 +577,7 @@ class ButlerView extends ItemView {
       };
       addAction('copy', '复制', async () => {
         const ok = await copyText(msg.content || '');
-        new Notice(ok ? '已复制' : '复制失败');
+        new Notice(ok ? '已复制' : '复制失败，请长按回答手动复制。');
       });
       addAction('layout-dashboard', '放到画布', () => this.plugin.putOnCanvas(msg.content || ''));
       addAction('file-plus', '存为笔记', () => this.plugin.saveAsNote(msg.content || ''));
@@ -524,6 +588,7 @@ class ButlerView extends ItemView {
       const actions = wrap.createDiv({ cls: 'ai-butler-actions ai-butler-user-actions' });
       const addAction = (icon, label, fn) => {
         const b = actions.createEl('button', { cls: 'ai-butler-action' });
+        b.type = 'button';
         const ic = b.createSpan({ cls: 'ai-butler-action-icon' });
         setIcon(ic, icon);
         b.createSpan({ text: label });
@@ -563,7 +628,7 @@ class ButlerView extends ItemView {
     this.sendText(text);
   }
 
-  deleteMessage(index) {
+  async deleteMessage(index) {
     if (this.busy) {
       new Notice('正在生成中，先停止再试。');
       return;
@@ -571,14 +636,25 @@ class ButlerView extends ItemView {
     const msgs = this.plugin.messages;
     const msg = msgs[index];
     if (!msg) return;
-    if (msg.role === 'user') {
-      let end = index + 1;
-      while (end < msgs.length && msgs[end].role !== 'user') end++;
-      msgs.splice(index, end - index);
-    } else {
-      msgs.splice(index, 1);
+    const ok = await confirmDialog(this.app, {
+      icon: 'trash-2',
+      title: '删除这条消息？',
+      message:
+        msg.role === 'user'
+          ? '这条提问和它后面的回答会一起删除，且无法恢复。'
+          : '这条回答会被删除，且无法恢复。',
+      confirmLabel: '删除消息',
+      danger: true,
+    });
+    if (!ok || this.busy) return;
+    const liveMsgs = this.plugin.messages;
+    if (!liveMsgs[index]) return;
+    let end = index + 1;
+    if (liveMsgs[index].role === 'user') {
+      while (end < liveMsgs.length && liveMsgs[end].role !== 'user') end++;
     }
-    this.plugin.saveAll();
+    liveMsgs.splice(index, end - index);
+    await this.plugin.saveAll();
     this.renderMessages();
     new Notice('已删除');
   }
@@ -692,34 +768,75 @@ class ButlerView extends ItemView {
   }
 
   explainSelection() {
-    const view = this.app.workspace.getActiveViewOfType(ItemView);
-    if (!view || view.getViewType() !== 'canvas') {
-      new Notice('请先切到一个画布标签页，并选中一张卡。');
+    if (this.busy) {
+      new Notice('正在生成中，先停止再试。');
       return;
     }
-    const canvas = view.canvas;
-    const sel = canvas && canvas.selection;
-    if (!sel || sel.size !== 1) {
-      new Notice('请在画布上选中恰好一张卡。');
+    const plugin = this.plugin;
+    const view = plugin.getCanvasViewForContext('');
+    const path = (view && view.file && view.file.path) || plugin.lastCanvasPath || '';
+    const live = plugin.snapshotCanvasSelection(view);
+    const cached = plugin.lastCanvasSelection;
+    const canUseCached =
+      cached &&
+      (!live || !live.items.length) &&
+      (!path || !cached.path || cached.path === path);
+    const source = live && live.items.length ? live : canUseCached ? cached : null;
+    const items = source ? source.items : [];
+    if (!items.length) {
+      new Notice('请先切到一个画布标签页，选中一张卡后再回来点。');
       return;
     }
-    const node = [...sel][0];
-    let data = {};
-    try {
-      data = node.getData ? node.getData() : {};
-    } catch (e) {}
-    let content = data.text || '';
-    if (!content && data.file) content = `file: ${data.file}${data.subpath ? '#' + data.subpath : ''}`;
-    if (!content && data.url) content = `url: ${data.url}`;
+    if (items.length !== 1) {
+      new Notice('请在画布上只选中一张卡。');
+      return;
+    }
+    const item = items[0];
+    const content = nodeDataText(item.data);
+    const cardPath = (source && source.path) || path;
+    const label = cardPath ? `画布「${cardPath}」里的卡片` : '这张卡片';
     this.sendText(
-      '请解释这张卡，并说明它在整张画布里的位置和作用：\n\n' + (content || '[空白卡片]')
+      `请解释${label}（节点 ${item.id || '?'}），并说明它在整张画布里的位置和作用：\n\n` +
+        (content || '[空白卡片]')
+    );
+  }
+
+  summarizeCanvas() {
+    if (this.busy) {
+      new Notice('正在生成中，先停止再试。');
+      return;
+    }
+    const path = this.plugin.resolveCanvasPath('');
+    if (!path) {
+      new Notice('请先打开一个画布标签页。');
+      return;
+    }
+    this.sendText(
+      `请总结当前画布「${path}」的全部节点与连线：主线是什么、有哪些支线、哪里还没展开？`
     );
   }
 
   async clearChat() {
-    if (this.busy) return;
-    if (!window.confirm('清空当前会话？')) return;
+    if (this.busy) {
+      new Notice('正在生成中，先停止再试。');
+      return;
+    }
     const session = this.plugin.currentSession();
+    const count = Array.isArray(session.messages) ? session.messages.length : 0;
+    if (!count && (!session.title || session.title === '新会话')) {
+      new Notice('当前会话已经是空的。');
+      return;
+    }
+    const ok = await confirmDialog(this.app, {
+      icon: 'eraser',
+      title: '清空当前会话？',
+      message: count
+        ? `「${session.title || '新会话'}」里的 ${count} 条消息会被清空，标题会重置为“新会话”。此操作无法撤销。`
+        : '当前会话的标题会重置为“新会话”。此操作无法撤销。',
+      confirmLabel: '清空会话',
+      danger: true,
+    });
+    if (!ok || this.busy) return;
     session.messages = [];
     session.title = '新会话';
     session.updatedAt = Date.now();
@@ -727,8 +844,251 @@ class ButlerView extends ItemView {
     await this.plugin.saveAll();
     this.renderMessages();
     this.setStatus('');
-    this.refreshSessionsPanel();
+    if (this.sessionsOpen) this.renderSessionsPanel();
   }
+}
+
+class ButlerConfirmModal extends Modal {
+  constructor(app, opts, resolve) {
+    super(app);
+    this.opts = opts || {};
+    this.resolve = resolve;
+  }
+
+  finish(value) {
+    const resolve = this.resolve;
+    this.resolve = null;
+    this.close();
+    if (resolve) resolve(value);
+  }
+
+  onOpen() {
+    const opts = this.opts;
+    this.modalEl.addClass('ai-butler-confirm-modal');
+    if (this.titleEl) this.titleEl.setText('请确认');
+    const body = this.contentEl.createDiv({ cls: 'ai-butler-confirm-body' });
+    const icon = body.createDiv({
+      cls: 'ai-butler-confirm-icon' + (opts.danger ? ' is-danger' : ''),
+    });
+    setIcon(icon, opts.icon || 'info');
+    const text = body.createDiv({ cls: 'ai-butler-confirm-text' });
+    text.createDiv({ cls: 'ai-butler-confirm-title', text: opts.title || '确认操作？' });
+    if (opts.message) {
+      text.createDiv({ cls: 'ai-butler-confirm-message', text: opts.message });
+    }
+    const actions = this.contentEl.createDiv({ cls: 'ai-butler-confirm-actions' });
+    const cancel = actions.createEl('button', {
+      cls: 'ai-butler-confirm-btn is-secondary',
+      text: opts.cancelLabel || '取消',
+    });
+    cancel.type = 'button';
+    cancel.onclick = () => this.finish(false);
+    const confirm = actions.createEl('button', {
+      cls: 'ai-butler-confirm-btn ' + (opts.danger ? 'is-danger' : 'is-primary'),
+      text: opts.confirmLabel || '确定',
+    });
+    confirm.type = 'button';
+    confirm.onclick = () => this.finish(true);
+    setTimeout(() => {
+      try {
+        cancel.focus({ preventScroll: true });
+      } catch (e) {}
+    }, 0);
+  }
+
+  onClose() {
+    this.contentEl.empty();
+    if (this.resolve) {
+      const resolve = this.resolve;
+      this.resolve = null;
+      resolve(false);
+    }
+  }
+}
+
+function confirmDialog(app, opts) {
+  return new Promise((resolve) => {
+    if (document.querySelector('.modal.ai-butler-confirm-modal')) {
+      resolve(false);
+      return;
+    }
+    new ButlerConfirmModal(app, opts, resolve).open();
+  });
+}
+
+class ButlerSettingsModal extends Modal {
+  constructor(app, plugin) {
+    super(app);
+    this.plugin = plugin;
+  }
+
+  onOpen() {
+    this.modalEl.addClass('ai-butler-settings-modal');
+    if (this.titleEl) this.titleEl.setText('AI Butler 设置');
+    renderButlerSettings(this.contentEl, this.plugin);
+  }
+
+  onClose() {
+    this.contentEl.empty();
+  }
+}
+
+function renderButlerSettings(containerEl, plugin) {
+  containerEl.empty();
+
+  new Setting(containerEl).setName('连接').setHeading();
+
+  new Setting(containerEl)
+    .setName('Base URL')
+    .setDesc('OpenAI 兼容的地址，例如 OpenCode Go：https://opencode.ai/zen/go/v1')
+    .addText((t) =>
+      t.setValue(plugin.settings.baseUrl).onChange(async (v) => {
+        plugin.settings.baseUrl = v.trim();
+        await plugin.saveAll();
+      })
+    );
+
+  new Setting(containerEl).setName('API Key').addText((t) => {
+    t.inputEl.type = 'password';
+    t.setValue(plugin.settings.apiKey).onChange(async (v) => {
+      plugin.settings.apiKey = v.trim();
+      await plugin.saveAll();
+    });
+  });
+
+  new Setting(containerEl).setName('模型').addText((t) =>
+    t.setValue(plugin.settings.model).onChange(async (v) => {
+      plugin.settings.model = v.trim();
+      await plugin.saveAll();
+    })
+  );
+
+  new Setting(containerEl).setName('语义检索（Embeddings）').setHeading();
+
+  new Setting(containerEl)
+    .setName('Embedding Base URL')
+    .setDesc('例如 OpenCode Go：https://opencode.ai/inference/go/openai/v1')
+    .addText((t) =>
+      t.setValue(plugin.settings.embeddingBaseUrl).onChange(async (v) => {
+        plugin.settings.embeddingBaseUrl = v.trim();
+        await plugin.saveAll();
+      })
+    );
+
+  new Setting(containerEl)
+    .setName('Embedding 模型')
+    .setDesc('当前可用：qwen3-embedding-8b；text-embedding-3-small 在部分区域不可用')
+    .addText((t) =>
+      t.setValue(plugin.settings.embeddingModel).onChange(async (v) => {
+        plugin.settings.embeddingModel = v.trim();
+        await plugin.saveAll();
+      })
+    );
+
+  new Setting(containerEl)
+    .setName('Embedding 维度')
+    .setDesc('默认 1024；改成 512 可以省一半缓存空间')
+    .addText((t) =>
+      t.setValue(String(plugin.settings.embeddingDimensions)).onChange(async (v) => {
+        const n = parseInt(v, 10);
+        if (!Number.isNaN(n) && n > 0) {
+          plugin.settings.embeddingDimensions = n;
+          await plugin.saveAll();
+        }
+      })
+    );
+
+  new Setting(containerEl)
+    .setName('Embedding API Key')
+    .setDesc('留空则使用上面的 API Key')
+    .addText((t) => {
+      t.inputEl.type = 'password';
+      t.setValue(plugin.settings.embeddingApiKey).onChange(async (v) => {
+        plugin.settings.embeddingApiKey = v.trim();
+        await plugin.saveAll();
+      });
+    });
+
+  new Setting(containerEl)
+    .setName('清空语义索引')
+    .setDesc('下次检索时会重新计算全部向量')
+    .addButton((b) => b.setButtonText('清空').onClick(() => plugin.clearEmbeddingCache()));
+
+  new Setting(containerEl).setName('行为').setHeading();
+
+  new Setting(containerEl)
+    .setName('角色提示词')
+    .setDesc('每次请求都会把仓库目录索引附在这段话后面。')
+    .addTextArea((t) => {
+      t.setValue(plugin.settings.systemPrompt).onChange(async (v) => {
+        plugin.settings.systemPrompt = v;
+        await plugin.saveAll();
+      });
+      t.inputEl.rows = 6;
+      t.inputEl.addClass('ai-butler-settings-textarea');
+    });
+
+  new Setting(containerEl)
+    .setName('允许写操作')
+    .setDesc('允许模型调用 create_card / update_card / connect_nodes / write_note')
+    .addToggle((t) =>
+      t.setValue(plugin.settings.allowWrites !== false).onChange(async (v) => {
+        plugin.settings.allowWrites = v;
+        await plugin.saveAll();
+      })
+    );
+
+  new Setting(containerEl)
+    .setName('工具调用轮数上限')
+    .setDesc('一轮提问里模型最多连续调用多少次工具，默认 50；用完会自动强制它直接回答。')
+    .addText((t) =>
+      t.setValue(String(plugin.settings.maxToolRounds)).onChange(async (v) => {
+        const n = parseInt(v, 10);
+        if (!Number.isNaN(n) && n > 0) {
+          plugin.settings.maxToolRounds = n;
+          await plugin.saveAll();
+        }
+      })
+    );
+
+  new Setting(containerEl)
+    .setName('单次工具结果字符上限')
+    .setDesc('一次工具调用返回给模型的最大字符数，默认 8000。')
+    .addText((t) =>
+      t.setValue(String(plugin.settings.maxToolResultChars)).onChange(async (v) => {
+        const n = parseInt(v, 10);
+        if (!Number.isNaN(n) && n > 200) {
+          plugin.settings.maxToolResultChars = n;
+          await plugin.saveAll();
+        }
+      })
+    );
+
+  new Setting(containerEl)
+    .setName('历史消息条数')
+    .setDesc('每次请求带上最近多少条对话。')
+    .addText((t) =>
+      t.setValue(String(plugin.settings.maxHistory)).onChange(async (v) => {
+        const n = parseInt(v, 10);
+        if (!Number.isNaN(n) && n > 0) {
+          plugin.settings.maxHistory = n;
+          await plugin.saveAll();
+        }
+      })
+    );
+
+  new Setting(containerEl)
+    .setName('启动时打开侧边栏')
+    .addToggle((t) =>
+      t.setValue(!!plugin.settings.openOnStartup).onChange(async (v) => {
+        plugin.settings.openOnStartup = v;
+        await plugin.saveAll();
+      })
+    );
+
+  new Setting(containerEl)
+    .setName('立即刷新目录索引')
+    .addButton((b) => b.setButtonText('刷新').onClick(() => plugin.refreshIndex(false)));
 }
 
 class ButlerSettingTab extends PluginSettingTab {
@@ -738,162 +1098,7 @@ class ButlerSettingTab extends PluginSettingTab {
   }
 
   display() {
-    const { containerEl } = this;
-    containerEl.empty();
-
-    new Setting(containerEl).setName('连接').setHeading();
-
-    new Setting(containerEl)
-      .setName('Base URL')
-      .setDesc('OpenAI 兼容的地址，例如 OpenCode Go：https://opencode.ai/zen/go/v1')
-      .addText((t) =>
-        t.setValue(this.plugin.settings.baseUrl).onChange(async (v) => {
-          this.plugin.settings.baseUrl = v.trim();
-          await this.plugin.saveAll();
-        })
-      );
-
-    new Setting(containerEl).setName('API Key').addText((t) => {
-      t.inputEl.type = 'password';
-      t.setValue(this.plugin.settings.apiKey).onChange(async (v) => {
-        this.plugin.settings.apiKey = v.trim();
-        await this.plugin.saveAll();
-      });
-    });
-
-    new Setting(containerEl).setName('模型').addText((t) =>
-      t.setValue(this.plugin.settings.model).onChange(async (v) => {
-        this.plugin.settings.model = v.trim();
-        await this.plugin.saveAll();
-      })
-    );
-
-    new Setting(containerEl).setName('语义检索（Embeddings）').setHeading();
-
-    new Setting(containerEl)
-      .setName('Embedding Base URL')
-      .setDesc('例如 OpenCode Go：https://opencode.ai/inference/go/openai/v1')
-      .addText((t) =>
-        t.setValue(this.plugin.settings.embeddingBaseUrl).onChange(async (v) => {
-          this.plugin.settings.embeddingBaseUrl = v.trim();
-          await this.plugin.saveAll();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName('Embedding 模型')
-      .setDesc('当前可用：qwen3-embedding-8b；text-embedding-3-small 在部分区域不可用')
-      .addText((t) =>
-        t.setValue(this.plugin.settings.embeddingModel).onChange(async (v) => {
-          this.plugin.settings.embeddingModel = v.trim();
-          await this.plugin.saveAll();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName('Embedding 维度')
-      .setDesc('默认 1024；改成 512 可以省一半缓存空间')
-      .addText((t) =>
-        t.setValue(String(this.plugin.settings.embeddingDimensions)).onChange(async (v) => {
-          const n = parseInt(v, 10);
-          if (!Number.isNaN(n) && n > 0) {
-            this.plugin.settings.embeddingDimensions = n;
-            await this.plugin.saveAll();
-          }
-        })
-      );
-
-    new Setting(containerEl)
-      .setName('Embedding API Key')
-      .setDesc('留空则使用上面的 API Key')
-      .addText((t) => {
-        t.inputEl.type = 'password';
-        t.setValue(this.plugin.settings.embeddingApiKey).onChange(async (v) => {
-          this.plugin.settings.embeddingApiKey = v.trim();
-          await this.plugin.saveAll();
-        });
-      });
-
-    new Setting(containerEl)
-      .setName('清空语义索引')
-      .setDesc('下次检索时会重新计算全部向量')
-      .addButton((b) => b.setButtonText('清空').onClick(() => this.plugin.clearEmbeddingCache()));
-
-    new Setting(containerEl).setName('行为').setHeading();
-
-    new Setting(containerEl)
-      .setName('角色提示词')
-      .setDesc('每次请求都会把仓库目录索引附在这段话后面。')
-      .addTextArea((t) => {
-        t.setValue(this.plugin.settings.systemPrompt).onChange(async (v) => {
-          this.plugin.settings.systemPrompt = v;
-          await this.plugin.saveAll();
-        });
-        t.inputEl.rows = 6;
-        t.inputEl.addClass('ai-butler-settings-textarea');
-      });
-
-    new Setting(containerEl)
-      .setName('允许写操作')
-      .setDesc('允许模型调用 create_card / update_card / connect_nodes / write_note')
-      .addToggle((t) =>
-        t.setValue(this.plugin.settings.allowWrites !== false).onChange(async (v) => {
-          this.plugin.settings.allowWrites = v;
-          await this.plugin.saveAll();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName('工具调用轮数上限')
-      .setDesc('一轮提问里模型最多连续调用多少次工具，默认 50；用完会自动强制它直接回答。')
-      .addText((t) =>
-        t.setValue(String(this.plugin.settings.maxToolRounds)).onChange(async (v) => {
-          const n = parseInt(v, 10);
-          if (!Number.isNaN(n) && n > 0) {
-            this.plugin.settings.maxToolRounds = n;
-            await this.plugin.saveAll();
-          }
-        })
-      );
-
-    new Setting(containerEl)
-      .setName('单次工具结果字符上限')
-      .setDesc('一次工具调用返回给模型的最大字符数，默认 8000。')
-      .addText((t) =>
-        t.setValue(String(this.plugin.settings.maxToolResultChars)).onChange(async (v) => {
-          const n = parseInt(v, 10);
-          if (!Number.isNaN(n) && n > 200) {
-            this.plugin.settings.maxToolResultChars = n;
-            await this.plugin.saveAll();
-          }
-        })
-      );
-
-    new Setting(containerEl)
-      .setName('历史消息条数')
-      .setDesc('每次请求带上最近多少条对话。')
-      .addText((t) =>
-        t.setValue(String(this.plugin.settings.maxHistory)).onChange(async (v) => {
-          const n = parseInt(v, 10);
-          if (!Number.isNaN(n) && n > 0) {
-            this.plugin.settings.maxHistory = n;
-            await this.plugin.saveAll();
-          }
-        })
-      );
-
-    new Setting(containerEl)
-      .setName('启动时打开侧边栏')
-      .addToggle((t) =>
-        t.setValue(!!this.plugin.settings.openOnStartup).onChange(async (v) => {
-          this.plugin.settings.openOnStartup = v;
-          await this.plugin.saveAll();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName('立即刷新目录索引')
-      .addButton((b) => b.setButtonText('刷新').onClick(() => this.plugin.refreshIndex(false)));
+    renderButlerSettings(this.containerEl, this.plugin);
   }
 }
 
@@ -929,6 +1134,8 @@ class AiButlerPlugin extends Plugin {
     this.embeddingBuild = null;
     this.embeddingNoticeShown = false;
     this.lastCanvasLeaf = null;
+    this.lastCanvasPath = '';
+    this.lastCanvasSelection = null;
 
     this.registerView(VIEW_TYPE, (leaf) => new ButlerView(leaf, this));
     this.addSettingTab(new ButlerSettingTab(this.app, this));
@@ -960,15 +1167,37 @@ class AiButlerPlugin extends Plugin {
 
     this.registerEvent(
       this.app.workspace.on('active-leaf-change', (leaf) => {
-        if (leaf && leaf.view && leaf.view.getViewType && leaf.view.getViewType() === 'canvas') {
+        const view = this.getCanvasViewFromLeaf(leaf);
+        if (view) {
           this.lastCanvasLeaf = leaf;
+          this.rememberCanvasView(view);
+        } else {
+          this.syncCanvasSelection();
         }
       })
     );
 
+    this.registerEvent(
+      this.app.workspace.on('file-open', (file) => {
+        if (file && file.extension && file.extension.toLowerCase() === 'canvas') {
+          this.lastCanvasPath = file.path;
+        }
+      })
+    );
+
+    const syncSelection = () => this.syncCanvasSelection();
+    this.registerDomEvent(document, 'pointerup', syncSelection, true);
+    this.registerDomEvent(document, 'keyup', syncSelection, true);
+    this.registerDomEvent(document, 'click', syncSelection, true);
+
     this.app.workspace.onLayoutReady(() => {
-      const canvasLeaves = this.app.workspace.getLeavesOfType('canvas');
-      if (!this.lastCanvasLeaf && canvasLeaves.length) this.lastCanvasLeaf = canvasLeaves[0];
+      const canvasLeaves = this.getCanvasLeaves().filter((l) => this.getCanvasViewFromLeaf(l));
+      if (canvasLeaves.length) {
+        const preferred =
+          (this.lastCanvasPath && this.getCanvasLeafForPath(this.lastCanvasPath)) || canvasLeaves[0];
+        this.lastCanvasLeaf = preferred;
+        this.rememberCanvasView(preferred.view);
+      }
       this.refreshIndex(true);
       if (this.settings.openOnStartup) this.activateView();
     });
@@ -1854,25 +2083,164 @@ class AiButlerPlugin extends Plugin {
     const lines = [];
     const file = this.app.workspace.getActiveFile();
     lines.push(`当前活动文件：${file ? file.path : '（无）'}`);
-    const view = this.app.workspace.getActiveViewOfType(ItemView);
-    if (view && view.getViewType() === 'canvas') {
-      const sel = view.canvas && view.canvas.selection;
-      if (sel && sel.size) {
-        lines.push(`画布选中 ${sel.size} 个节点：`);
-        for (const node of sel) {
-          let data = {};
-          try {
-            data = node.getData ? node.getData() : {};
-          } catch (e) {}
-          const text =
-            data.text || (data.file ? `file: ${data.file}` : '') || (data.url ? `url: ${data.url}` : '');
-          lines.push(`- [${node.id}] ${String(text).slice(0, 600)}`);
+    const activeCanvas = this.getActiveCanvasView();
+    const view = activeCanvas || this.getCanvasViewForContext('');
+    const path = (view && view.file && view.file.path) || this.lastCanvasPath || '';
+    if (view) {
+      if (!activeCanvas && path) {
+        lines.push(`最近使用的画布：${path}（当前焦点不在画布上）`);
+      } else if (path) {
+        lines.push(`当前画布：${path}`);
+      }
+      const live = this.snapshotCanvasSelection(view);
+      const cached = this.lastCanvasSelection;
+      const source =
+        live && live.items.length
+          ? live
+          : cached && (!path || !cached.path || cached.path === path)
+            ? cached
+            : null;
+      if (source && source.items.length) {
+        lines.push(`画布选中 ${source.items.length} 个节点：`);
+        for (const item of source.items) {
+          const content = nodeDataText(item.data);
+          lines.push(`- [${item.id || ''}] ${(content || '[空白卡片]').slice(0, 600)}`);
         }
       } else {
         lines.push('（没有选中节点）');
       }
+    } else if (this.lastCanvasPath) {
+      lines.push(`最近使用的画布：${this.lastCanvasPath}（当前未打开）`);
     }
     return lines.join('\n');
+  }
+
+  getCanvasViewFromLeaf(leaf) {
+    if (!leaf || !leaf.view) return null;
+    try {
+      if (leaf.view.getViewType && leaf.view.getViewType() === 'canvas') return leaf.view;
+    } catch (e) {}
+    return null;
+  }
+
+  getActiveCanvasView() {
+    try {
+      const view = this.app.workspace.getActiveViewOfType(ItemView);
+      if (view && view.getViewType && view.getViewType() === 'canvas') return view;
+    } catch (e) {}
+    return null;
+  }
+
+  selectionSignature(view) {
+    if (!view || !view.canvas) return '';
+    const sel = view.canvas.selection;
+    if (!sel || typeof sel[Symbol.iterator] !== 'function') return '';
+    const ids = [];
+    for (const node of sel) {
+      if (node) ids.push(String(node.id || ''));
+    }
+    if (!ids.length) return '';
+    ids.sort();
+    const path = (view.file && view.file.path) || '';
+    return path + '|' + ids.join(',');
+  }
+
+  snapshotCanvasSelection(view) {
+    if (!view || !view.canvas) return null;
+    const sel = view.canvas.selection;
+    if (!sel || typeof sel[Symbol.iterator] !== 'function') return null;
+    const items = [];
+    for (const node of sel) {
+      if (!node) continue;
+      let data = {};
+      try {
+        data = node.getData ? node.getData() : {};
+      } catch (e) {}
+      items.push({ id: node.id || '', data });
+    }
+    if (!items.length) return null;
+    return {
+      path: (view.file && view.file.path) || this.lastCanvasPath || '',
+      sig: this.selectionSignature(view),
+      items,
+      at: Date.now(),
+    };
+  }
+
+  rememberCanvasView(view) {
+    if (!view || !view.file) return;
+    const path = view.file.path || '';
+    if (path) this.lastCanvasPath = path;
+    const sig = this.selectionSignature(view);
+    if (!sig) {
+      if (this.lastCanvasSelection && this.lastCanvasSelection.path === path) {
+        this.lastCanvasSelection = null;
+      }
+      return;
+    }
+    const snap = this.snapshotCanvasSelection(view);
+    if (snap) this.lastCanvasSelection = snap;
+  }
+
+  syncCanvasSelection() {
+    const active = this.getActiveCanvasView();
+    const last = this.getValidLastCanvasLeaf();
+    const view = active || (last && last.view) || null;
+    if (!view) return;
+    const path = (view.file && view.file.path) || '';
+    const sig = this.selectionSignature(view);
+    const cached = this.lastCanvasSelection;
+    if (active) {
+      if (!sig) {
+        if (cached && cached.path === path) this.lastCanvasSelection = null;
+        return;
+      }
+      const snap = this.snapshotCanvasSelection(view);
+      if (snap) {
+        this.lastCanvasSelection = snap;
+        if (path) this.lastCanvasPath = path;
+      }
+      return;
+    }
+    if (!sig) return;
+    if (cached && cached.sig === sig && cached.path === path) return;
+    const snap = this.snapshotCanvasSelection(view);
+    if (snap) {
+      this.lastCanvasSelection = snap;
+      if (path) this.lastCanvasPath = path;
+    }
+  }
+
+  getValidLastCanvasLeaf() {
+    if (!this.lastCanvasLeaf) return null;
+    try {
+      const leaves = this.getCanvasLeaves();
+      if (leaves.includes(this.lastCanvasLeaf) && this.getCanvasViewFromLeaf(this.lastCanvasLeaf)) {
+        return this.lastCanvasLeaf;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  getCanvasViewForContext(preferredPath) {
+    if (preferredPath) {
+      const view = this.getCanvasView(preferredPath);
+      if (view) return view;
+    }
+    const active = this.getActiveCanvasView();
+    if (active) return active;
+    const last = this.getValidLastCanvasLeaf();
+    if (last && last.view) return last.view;
+    if (this.lastCanvasPath) {
+      const view = this.getCanvasView(this.lastCanvasPath);
+      if (view) return view;
+    }
+    const leaves = this.getCanvasLeaves();
+    for (const leaf of leaves) {
+      const view = this.getCanvasViewFromLeaf(leaf);
+      if (view) return view;
+    }
+    return null;
   }
 
   getCanvasLeaves() {
@@ -1882,9 +2250,10 @@ class AiButlerPlugin extends Plugin {
   getCanvasLeafForPath(path) {
     const p = normalizePath(path);
     return (
-      this.getCanvasLeaves().find(
-        (leaf) => leaf.view && leaf.view.file && leaf.view.file.path === p
-      ) || null
+      this.getCanvasLeaves().find((leaf) => {
+        const view = this.getCanvasViewFromLeaf(leaf);
+        return !!(view && view.file && view.file.path === p);
+      }) || null
     );
   }
 
@@ -1893,13 +2262,18 @@ class AiButlerPlugin extends Plugin {
       const leaf = this.getCanvasLeafForPath(preferredPath);
       if (leaf) return leaf;
     }
-    const activeView = this.app.workspace.getActiveViewOfType(ItemView);
-    if (activeView && activeView.getViewType() === 'canvas' && activeView.leaf) {
-      return activeView.leaf;
+    const activeView = this.getActiveCanvasView();
+    if (activeView && activeView.leaf) return activeView.leaf;
+    const lastLeaf = this.getValidLastCanvasLeaf();
+    if (lastLeaf) return lastLeaf;
+    if (this.lastCanvasPath) {
+      const leaf = this.getCanvasLeafForPath(this.lastCanvasPath);
+      if (leaf) return leaf;
     }
-    const leaves = this.getCanvasLeaves();
-    if (this.lastCanvasLeaf && leaves.includes(this.lastCanvasLeaf)) return this.lastCanvasLeaf;
-    return leaves.length ? leaves[0] : null;
+    for (const leaf of this.getCanvasLeaves()) {
+      if (this.getCanvasViewFromLeaf(leaf)) return leaf;
+    }
+    return null;
   }
 
   resolveCanvasPath(path) {
@@ -1907,7 +2281,11 @@ class AiButlerPlugin extends Plugin {
     const leaf = this.getTargetCanvasLeaf('');
     if (leaf && leaf.view && leaf.view.file) return leaf.view.file.path;
     const f = this.app.workspace.getActiveFile();
-    if (f && f.extension.toLowerCase() === 'canvas') return f.path;
+    if (f && f.extension && f.extension.toLowerCase() === 'canvas') return f.path;
+    if (this.lastCanvasPath) {
+      const lf = this.app.vault.getAbstractFileByPath(this.lastCanvasPath);
+      if (lf && lf.extension && lf.extension.toLowerCase() === 'canvas') return this.lastCanvasPath;
+    }
     return '';
   }
 
@@ -2227,8 +2605,15 @@ class AiButlerPlugin extends Plugin {
     }
     let parentId = '';
     try {
-      const sel = view.canvas && view.canvas.selection;
-      if (sel && sel.size === 1) parentId = [...sel][0].id;
+      const live = this.snapshotCanvasSelection(view);
+      const cached = this.lastCanvasSelection;
+      const source =
+        live && live.items.length
+          ? live
+          : cached && cached.path === view.file.path
+            ? cached
+            : null;
+      if (source && source.items.length === 1) parentId = source.items[0].id || '';
     } catch (e) {}
     try {
       const out = await this.toolCreateCard({
@@ -2236,6 +2621,8 @@ class AiButlerPlugin extends Plugin {
         text,
         parent_node_id: parentId || undefined,
       });
+      this.lastCanvasPath = view.file.path;
+      this.rememberCanvasView(view);
       new Notice(out);
       this.app.workspace.revealLeaf(leaf);
     } catch (e) {
