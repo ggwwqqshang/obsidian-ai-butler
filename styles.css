@@ -10,6 +10,21 @@
   font-size: 13px;
 }
 
+.ai-butler-view button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-butler-copy-helper {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ---------- Header ---------- */
 
 .ai-butler-header {
@@ -74,28 +89,45 @@
 }
 
 .ai-butler-iconbtn {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
+  flex: 0 0 auto;
   background: transparent;
   border: none;
-  border-radius: 7px;
+  border-radius: 8px;
   color: var(--text-muted);
   cursor: pointer;
   box-shadow: none;
 }
 
-.ai-butler-iconbtn:hover {
+.ai-butler-iconbtn:hover,
+.ai-butler-iconbtn:active {
   background: var(--background-modifier-hover);
   color: var(--text-normal);
 }
 
-.ai-butler-iconbtn svg {
+.ai-butler-iconbtn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-butler-iconbtn-icon svg {
   width: 15px;
   height: 15px;
+}
+
+.ai-butler-iconbtn-label {
+  display: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 /* ---------- Messages ---------- */
@@ -171,6 +203,10 @@
 }
 
 .ai-butler-suggestion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
   font-size: 11.5px;
   padding: 5px 11px;
   border-radius: 999px;
@@ -179,6 +215,7 @@
   color: var(--text-muted);
   cursor: pointer;
   box-shadow: none;
+  touch-action: manipulation;
 }
 
 .ai-butler-suggestion:hover {
@@ -359,8 +396,10 @@
 .ai-butler-action {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 2px 7px;
+  min-height: 28px;
+  padding: 4px 8px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -368,6 +407,7 @@
   font-size: 11px;
   cursor: pointer;
   box-shadow: none;
+  touch-action: manipulation;
 }
 
 .ai-butler-action:hover {
@@ -409,8 +449,10 @@
 .ai-butler-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 4px 10px;
+  min-height: 30px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--background-modifier-border);
   background: var(--background-secondary);
@@ -418,6 +460,7 @@
   font-size: 11px;
   cursor: pointer;
   box-shadow: none;
+  touch-action: manipulation;
 }
 
 .ai-butler-chip:hover:not(:disabled) {
@@ -492,19 +535,21 @@
 }
 
 .ai-butler-sendbtn {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  display: flex;
+  min-width: 32px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  gap: 5px;
+  padding: 0 10px;
   border: none;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--interactive-accent);
   color: var(--text-on-accent);
   cursor: pointer;
   box-shadow: none;
+  touch-action: manipulation;
   transition: filter 0.15s ease, transform 0.1s ease;
 }
 
@@ -516,9 +561,22 @@
   transform: scale(0.96);
 }
 
-.ai-butler-sendbtn svg {
+.ai-butler-sendbtn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-butler-sendbtn-icon svg {
   width: 15px;
   height: 15px;
+}
+
+.ai-butler-sendbtn-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .ai-butler-sendbtn.is-busy {
@@ -884,10 +942,15 @@
 .ai-butler-sessions-wrap {
   display: flex;
   flex-direction: column;
+  flex: 0 0 auto;
   max-height: 42%;
   min-height: 0;
   border-bottom: 1px solid var(--background-modifier-border);
   background: var(--background-primary);
+}
+
+.ai-butler-sessions-wrap.is-hidden {
+  display: none;
 }
 
 .ai-butler-sessions-head {
@@ -911,7 +974,6 @@
   border: 1px solid var(--background-modifier-border);
   border-radius: 8px;
   margin-bottom: 6px;
-  cursor: pointer;
   background: var(--background-secondary);
 }
 
@@ -928,35 +990,60 @@
 .ai-butler-session-main {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+
+.ai-butler-session-main:hover {
+  background: var(--background-modifier-hover);
 }
 
 .ai-butler-session-name {
+  display: block;
+  max-width: 100%;
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .ai-butler-session-meta {
+  display: block;
   font-size: 9.5px;
   color: var(--text-faint);
   margin-top: 2px;
 }
 
 .ai-butler-session-del {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
   padding: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   border: none;
   background: transparent;
   color: var(--text-faint);
   cursor: pointer;
-  border-radius: 5px;
+  border-radius: 6px;
   box-shadow: none;
+  touch-action: manipulation;
 }
 
 .ai-butler-session-del:hover {
@@ -964,47 +1051,476 @@
   background: var(--background-modifier-hover);
 }
 
-.ai-butler-session-del svg {
-  width: 13px;
-  height: 13px;
+.ai-butler-session-del-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* ---------- Mobile / tablet touch targets ---------- */
+.ai-butler-session-del svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ai-butler-session-del-label {
+  display: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* ---------- Confirmation dialog ---------- */
+
+.modal.ai-butler-confirm-modal {
+  width: min(420px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.modal.ai-butler-confirm-modal .modal-title {
+  height: auto;
+  margin: 0;
+  padding: 16px 52px 0 20px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.modal.ai-butler-confirm-modal .modal-content {
+  padding: 10px 20px 18px;
+  overflow-y: auto;
+}
+
+.modal.ai-butler-confirm-modal .modal-close-button,
+.modal.ai-butler-confirm-modal .modal-header-button {
+  top: 10px;
+  right: 10px;
+  inset-inline-end: 10px;
+}
+
+.ai-butler-confirm-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ai-butler-confirm-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary));
+  color: var(--interactive-accent);
+}
+
+.ai-butler-confirm-icon.is-danger {
+  background: color-mix(in srgb, var(--background-modifier-error) 14%, var(--background-primary));
+  color: var(--background-modifier-error);
+}
+
+.ai-butler-confirm-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ai-butler-confirm-text {
+  min-width: 0;
+  flex: 1;
+  padding-top: 1px;
+}
+
+.ai-butler-confirm-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-normal);
+}
+
+.ai-butler-confirm-message {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.ai-butler-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+}
+
+.ai-butler-confirm-btn {
+  min-width: 88px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-butler-confirm-btn.is-secondary {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-normal);
+}
+
+.ai-butler-confirm-btn.is-secondary:hover {
+  background: var(--background-modifier-hover);
+}
+
+.ai-butler-confirm-btn.is-primary {
+  background: var(--interactive-accent);
+  border: 1px solid var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.ai-butler-confirm-btn.is-danger {
+  background: var(--background-modifier-error);
+  border: 1px solid var(--background-modifier-error);
+  color: var(--text-on-accent);
+}
+
+.ai-butler-confirm-btn.is-danger:hover {
+  filter: brightness(1.06);
+}
+
+.ai-butler-confirm-btn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Settings modal ---------- */
+
+.modal.ai-butler-settings-modal {
+  width: min(760px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+}
+
+.ai-butler-settings-modal .modal-content {
+  max-height: min(76vh, 780px);
+  overflow-y: auto;
+  padding-top: 4px;
+  padding-bottom: 12px;
+}
+
+.ai-butler-settings-modal .ai-butler-settings-textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+}
+
+/* ---------- Mobile / tablet touch layout ---------- */
+
+body.is-mobile .ai-butler-header {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+body.is-mobile .ai-butler-brand {
+  flex: 1 1 100%;
+  gap: 8px;
+}
+
+body.is-mobile .ai-butler-avatar {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+}
+
+body.is-mobile .ai-butler-titles {
+  flex: 1;
+}
+
+body.is-mobile .ai-butler-title {
+  font-size: 15px;
+}
+
+body.is-mobile .ai-butler-badge {
+  font-size: 11px;
+}
+
+body.is-mobile .ai-butler-header-actions {
+  flex: 1 1 100%;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
 
 body.is-mobile .ai-butler-iconbtn {
-  width: 34px;
-  height: 34px;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  gap: 4px;
+  padding: 0 4px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  color: var(--text-normal);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-body.is-mobile .ai-butler-iconbtn svg {
+body.is-mobile .ai-butler-iconbtn:hover,
+body.is-mobile .ai-butler-iconbtn:active {
+  background: var(--background-modifier-hover);
+  border-color: var(--interactive-accent);
+  color: var(--text-normal);
+}
+
+body.is-mobile .ai-butler-iconbtn.is-active {
+  background: var(--background-modifier-hover);
+  border-color: var(--interactive-accent);
+  color: var(--interactive-accent);
+}
+
+body.is-mobile .ai-butler-iconbtn-icon svg {
   width: 17px;
   height: 17px;
 }
 
-body.is-mobile .ai-butler-sendbtn {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  border-radius: 11px;
+body.is-mobile .ai-butler-iconbtn-label {
+  display: inline;
 }
 
-body.is-mobile .ai-butler-sendbtn svg {
+body.is-mobile .ai-butler-sessions-head {
+  gap: 6px;
+  padding: 10px 12px 6px;
+}
+
+body.is-mobile .ai-butler-ctx-title {
+  font-size: 13px;
+}
+
+body.is-mobile .ai-butler-ctx-btn,
+body.is-mobile .ai-butler-ctx-collapse {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+body.is-mobile .ai-butler-sessions-body {
+  padding: 0 10px 10px;
+}
+
+body.is-mobile .ai-butler-session {
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 10px;
+}
+
+body.is-mobile .ai-butler-session-main {
+  min-height: 42px;
+  padding: 6px 4px;
+}
+
+body.is-mobile .ai-butler-session-name {
+  font-size: 13px;
+}
+
+body.is-mobile .ai-butler-session-meta {
+  font-size: 10.5px;
+}
+
+body.is-mobile .ai-butler-session-del {
+  width: auto;
+  min-width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: 9px;
+}
+
+body.is-mobile .ai-butler-session-del-label {
+  display: inline;
+}
+
+body.is-mobile .ai-butler-session-del svg {
+  width: 16px;
+  height: 16px;
+}
+
+body.is-mobile .ai-butler-messages {
+  gap: 10px;
+  padding: 12px 12px 8px;
+}
+
+body.is-mobile .ai-butler-empty {
+  gap: 10px;
+  padding: 18px 6px 10px;
+}
+
+body.is-mobile .ai-butler-empty-text {
+  max-width: 300px;
+  font-size: 13px;
+}
+
+body.is-mobile .ai-butler-suggestion {
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+}
+
+body.is-mobile .ai-butler-msg.user {
+  max-width: 92%;
+  padding: 10px 13px;
+}
+
+body.is-mobile .ai-butler-msg.assistant {
+  padding: 11px 12px 8px;
+}
+
+body.is-mobile .ai-butler-body {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+body.is-mobile .ai-butler-actions {
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+}
+
+body.is-mobile .ai-butler-action {
+  min-height: 36px;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-primary);
+  font-size: 12px;
+}
+
+body.is-mobile .ai-butler-msg.user .ai-butler-action {
+  background: color-mix(in srgb, var(--background-primary) 70%, transparent);
+}
+
+body.is-mobile .ai-butler-action:active {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+body.is-mobile .ai-butler-action-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+body.is-mobile .ai-butler-quick {
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+body.is-mobile .ai-butler-chip {
+  min-height: 38px;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+body.is-mobile .ai-butler-chip-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+body.is-mobile .ai-butler-composer {
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+body.is-mobile .ai-butler-input-wrap {
+  gap: 8px;
+  padding: 7px 7px 7px 12px;
+  border-radius: 16px;
+}
+
+body.is-mobile .ai-butler-input {
+  min-height: 44px;
+  max-height: 140px;
+  padding: 6px 0;
+  font-size: 16px;
+}
+
+body.is-mobile .ai-butler-sendbtn {
+  min-width: 76px;
+  height: 44px;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 13px;
+  font-size: 13px;
+}
+
+body.is-mobile .ai-butler-sendbtn-icon svg {
   width: 18px;
   height: 18px;
 }
 
-body.is-mobile .ai-butler-input {
-  font-size: 15px;
-  min-height: 46px;
+body.is-mobile .ai-butler-sendbtn-label {
+  font-size: 13px;
 }
 
-body.is-mobile .ai-butler-msg,
-body.is-mobile .ai-butler-body {
+body.is-mobile .ai-butler-statusbar {
+  padding-top: 5px;
+}
+
+body.is-mobile .ai-butler-hint {
+  font-size: 10.5px;
+}
+
+body.is-mobile .modal.ai-butler-confirm-modal {
+  width: calc(100vw - 28px);
+  max-width: 430px;
+  border-radius: 18px;
+}
+
+body.is-mobile .ai-butler-confirm-title {
+  font-size: 17px;
+}
+
+body.is-mobile .ai-butler-confirm-message {
   font-size: 14px;
 }
 
-body.is-mobile .ai-butler-ctx-btn,
-body.is-mobile .ai-butler-ctx-collapse,
-body.is-mobile .ai-butler-session-del {
-  min-height: 28px;
+body.is-mobile .ai-butler-confirm-actions {
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 18px;
+}
+
+body.is-mobile .ai-butler-confirm-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+body.is-mobile .modal.ai-butler-settings-modal {
+  width: calc(100vw - 24px);
+  max-width: 680px;
+}
+
+body.is-mobile .ai-butler-settings-modal .modal-content {
+  max-height: calc(100vh - 150px);
+  padding-right: 16px;
+  padding-left: 16px;
+}
+
+body.is-mobile .ai-butler-settings-modal .ai-butler-settings-textarea {
+  font-size: 16px;
 }
