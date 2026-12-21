@@ -4,16 +4,19 @@ An AI chat assistant for Obsidian that can read and write your vault and canvase
 
 ## Features
 
-- **Conversation sessions** — separate histories, switch/delete sessions, auto-titled from the first message.
+- **Conversation sessions** — separate histories, rename/search/export chats, switch or delete sessions, auto-titled from the first message.
 - **Knowledge base tools** — the model looks things up on demand instead of receiving the entire vault:
   - `list_files`, `search_vault`, `read_file`, `read_canvas`, `get_active_context`
   - `create_card`, `update_card`, `connect_nodes`, `write_note` (can be disabled in settings)
+- **Optional write safety** — confirm AI-initiated writes with a preview dialog, and automatically back up existing notes/canvases to the plugin's `backups` folder before modifying them. Both options can be toggled in settings.
 - **Hybrid search** — keyword search plus semantic search over notes and canvas nodes, with embeddings from any OpenAI-compatible endpoint.
-- **Canvas aware** — reads canvas nodes and edges, places answers on the active canvas, and can create or connect cards.
+- **Canvas aware** — reads canvas nodes and edges, places answers on the active canvas (with a picker when multiple canvases are open), and can create or connect cards.
+- **Large vault friendly** — when the text/canvas list gets large, the vault index groups paths by folder with counts instead of listing every file, without omitting any folder; the model can drill down with `list_files` or `search_vault`.
 - **English & Chinese UI** — follows Obsidian's language automatically by default, with a manual override in settings. The interface, built-in system prompt, tool descriptions, and dialogs are localized.
-- **Mobile friendly** — works on desktop and Obsidian mobile/tablet using Obsidian's `requestUrl`; no Node.js APIs. On mobile the header becomes a labeled touch toolbar and all actions use large touch targets.
+- **Mobile friendly** — works on desktop and Obsidian mobile/tablet using Obsidian's `requestUrl`; no Node.js APIs. On mobile the header becomes a labeled touch toolbar, all actions use large touch targets, and Stop recovers immediately even when a request is still pending.
+- **Timeouts & retry** — API requests time out after a configurable duration; failed requests show an inline error bubble with a Retry button.
 - **Polished in-app dialogs** — settings open in a plugin dialog, and clearing a session or deleting sessions/messages uses a styled confirmation dialog instead of the browser prompt.
-- **Bring your own provider** — defaults to an OpenAI-compatible endpoint (OpenCode Go) and can be pointed at any compatible API.
+- **Bring your own provider** — defaults to an OpenAI-compatible endpoint (OpenCode Go) and can be pointed at any compatible API. A **Test connection** button checks chat and embeddings.
 - **Actions on replies** — copy, put on canvas, save as note, regenerate, delete.
 
 ## Installation
@@ -30,12 +33,16 @@ Open **Settings → AI Butler** and fill in:
 | Base URL | `https://opencode.ai/zen/go/v1` |
 | API Key | your provider key |
 | Model | `deepseek-v4.1-flash` |
+| Confirm before writing | on by default; shows a preview dialog before AI-initiated writes |
+| Back up before modifying | on by default; backs up existing notes/canvases to the plugin `backups` folder |
+| Save-as-note folder | `AI Butler` (configurable) |
+| Request timeout (seconds) | `120` |
 | Embedding Base URL | `https://opencode.ai/inference/go/openai/v1` |
 | Embedding model | `qwen3-embedding-8b` |
 | Embedding dimensions | `1024` |
 | Embedding API Key | leave empty to reuse the API key |
 
-Any OpenAI-compatible chat and embeddings provider can be used. If semantic search is unavailable, keyword search still works.
+Any OpenAI-compatible chat and embeddings provider can be used. If semantic search is unavailable, keyword search still works. Use **Test connection** in settings to verify both endpoints.
 
 By default the plugin follows Obsidian's interface language (Chinese or English; other languages fall back to English). You can override it at **Settings → AI Butler → Language**.
 
@@ -45,25 +52,36 @@ By default the plugin follows Obsidian's interface language (Chinese or English;
 - Type a question and press `Enter` (desktop) or the send button. `Shift+Enter` inserts a new line.
 - Quick actions: **Summary of current canvas**, **Explain selected card**, **Vault overview**.
 - The header has **session list**, **new session**, **clear current session**, and **settings**. On mobile/tablet these are shown as a labeled four-button touch toolbar. On mobile/tablet, canvas quick actions remember the last canvas and its selected card even when the sidebar has focus.
-- Reply actions: **Copy**, **Put on canvas**, **Save as note**, **Regenerate**, **Delete**.
-- On mobile, `Enter` inserts a new line; use the labeled **Send** button.
-- Clearing a session and deleting a session or message ask for confirmation in a styled dialog.
+- Session list supports live search, renaming a chat, and exporting the current chat to Markdown.
+- Reply actions: **Copy**, **Put on canvas**, **Save as note**, **Regenerate**, **Delete**. If multiple canvases are open, **Put on canvas** asks which one to use.
+- On mobile, `Enter` inserts a new line; use the labeled **Send** button. While generating, **Stop** restores the UI immediately.
+- Clearing a session and deleting a session or message ask for confirmation in a styled dialog. Failed requests show an inline error bubble with **Retry**.
 
 ## Network and privacy
 
 - The plugin sends requests only to the Base URLs configured in its settings (chat and embeddings).
 - Depending on your question, context sent to the chat provider can include the active file path, the compact vault directory index, tool results (file text, canvas nodes/edges, selected card text), and your conversation history.
 - Embedding requests send chunked vault text to the configured embedding endpoint to build the semantic index.
-- No telemetry, analytics, or third-party servers are used. API keys and settings are stored locally in the plugin's `data.json`; the embeddings cache is stored in the plugin folder. If you sync your vault, exclude or protect these files as appropriate.
+- No telemetry, analytics, or third-party servers are used. API keys and settings are stored locally in the plugin's `data.json`; embeddings cache and optional write backups are stored in the plugin folder. If you sync your vault, exclude or protect these files as appropriate.
 
 ## Development
 
-The plugin is plain JavaScript in `main.js` (no build step). Files:
+Source lives in `src/main.js`; the repository root `main.js` is the release artifact produced by the build script (no bundler or dependencies required):
 
-- `main.js` — plugin source
-- `manifest.json` — plugin manifest
+```bash
+npm run build   # regenerate main.js from src/main.js
+npm test        # check i18n key and placeholder parity
+```
+
+Files:
+
+- `src/main.js` — plugin source
+- `main.js` — built release artifact loaded by Obsidian
 - `styles.css` — styles
+- `manifest.json` — plugin manifest
 - `versions.json` — minimum app version mapping
+- `scripts/build.mjs`, `scripts/check-i18n.mjs` — local build and checks
+- `.github/workflows/release.yml` — tag-triggered release workflow with build provenance attestations
 
 ## License
 
