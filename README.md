@@ -10,7 +10,8 @@ An AI chat assistant for Obsidian that can read and write your vault and canvase
   - `create_card`, `update_card`, `connect_nodes`, `write_note` (can be disabled in settings)
 - **Hybrid search** — keyword search plus semantic search over notes and canvas nodes, with embeddings from any OpenAI-compatible endpoint.
 - **Canvas aware** — reads canvas nodes and edges, places answers on the active canvas, and can create or connect cards.
-- **Mobile friendly** — works on desktop and Obsidian mobile/tablet using Obsidian's `requestUrl`; no Node.js APIs.
+- **Mobile friendly** — works on desktop and Obsidian mobile/tablet using Obsidian's `requestUrl`; no Node.js APIs. On mobile the header becomes a labeled touch toolbar and all actions use large touch targets.
+- **Polished in-app dialogs** — settings open in a plugin dialog, and clearing a session or deleting sessions/messages uses a styled confirmation dialog instead of the browser prompt.
 - **Bring your own provider** — defaults to an OpenAI-compatible endpoint (OpenCode Go) and can be pointed at any compatible API.
 - **Actions on replies** — copy, put on canvas, save as note, regenerate, delete.
 
@@ -39,9 +40,10 @@ Any OpenAI-compatible chat and embeddings provider can be used. If semantic sear
 - Open the **AI Butler** view from the ribbon icon, or run **AI Butler: 打开 AI Butler** from the command palette.
 - Type a question and press `Enter` (desktop) or the send button. `Shift+Enter` inserts a new line.
 - Quick actions: **Summary of current canvas**, **Explain selected card**, **Vault overview**.
-- The header has **session list**, **new session**, **clear current session**, and **settings**.
+- The header has **session list**, **new session**, **clear current session**, and **settings**. On mobile/tablet these are shown as a labeled four-button touch toolbar. On mobile/tablet, canvas quick actions remember the last canvas and its selected card even when the sidebar has focus.
 - Reply actions: **Copy**, **Put on canvas**, **Save as note**, **Regenerate**, **Delete**.
-- On mobile, `Enter` inserts a new line; use the send button.
+- On mobile, `Enter` inserts a new line; use the labeled **Send** button.
+- Clearing a session and deleting a session or message ask for confirmation in a styled dialog.
 
 ## Network and privacy
 
