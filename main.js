@@ -19,7 +19,7 @@ const TEXT_EXT = new Set([
   'md', 'canvas', 'txt', 'csv', 'tsv', 'json', 'jsonl', 'srt', 'yml', 'yaml',
 ]);
 
-const DEFAULT_SYSTEM = `你是这个 Obsidian 仓库的 AI Butler。
+const DEFAULT_SYSTEM_ZH = `你是这个 Obsidian 仓库的 AI Butler。
 你能看到一份仓库目录索引，并且可以调用工具访问仓库：list_files、search_vault、read_file、read_canvas、get_active_context。
 search_vault 支持 hybrid（关键词+语义）、keyword、semantic 三种模式；找概念时优先用 hybrid 或 semantic。
 回答前先用工具查证，不要凭记忆猜仓库内容；引用时写明文件路径或卡片文字。
@@ -28,11 +28,515 @@ search_vault 支持 hybrid（关键词+语义）、keyword、semantic 三种模�
 先直接回答当前问题，再给最多 3 条值得注意的补充，不要长篇跑题。
 用中文回答，除非用户用其他语言。`;
 
+const DEFAULT_SYSTEM_EN = `You are AI Butler for this Obsidian vault.
+You can see a compact vault directory index and can call tools to access the vault: list_files, search_vault, read_file, read_canvas, get_active_context.
+search_vault supports hybrid (keyword + semantic), keyword, and semantic modes; prefer hybrid or semantic when looking for concepts.
+Verify with tools before answering instead of guessing from memory; when citing, include the file path or card text.
+When the user asks about a canvas, use read_canvas to inspect nodes and edges; to read the full text of one node, call read_canvas with node_id.
+If the user explicitly asks you to modify the vault, you may call write tools: create_card, update_card, connect_nodes, write_note; confirm intent before writing, and explain which file or card changed in your reply.
+Answer the current question directly first, then add at most 3 notable follow-up points; avoid long digressions.
+Reply in the user's language.`;
+
+const I18N = {
+  zh: {
+    'image.placeholder': '[图片数据]',
+    'default.title': '新会话',
+    'session.meta': '{count} 条 · {time}',
+    'session.metaOne': '{count} 条 · {time}',
+    'badge.loading': '正在读取目录…',
+    'badge.meta': '{text} 文本 · {canvases} 画布 · {other} 其他',
+    'empty.title': '今天想弄懂什么？',
+    'empty.desc': '我能看到整个仓库：{text} 个文本、{canvases} 张画布、{other} 个其他文件。需要内容时我会自己查。',
+    'empty.descNoMeta': '我能看到整个仓库：笔记、画布和文件索引。需要内容时我会自己查。',
+    'suggest.about': '这个仓库讲了什么？',
+    'suggest.canvas': '总结当前画布',
+    'suggest.recent': '我最近在学什么？',
+    'header.sessions': '会话',
+    'header.sessionsTitle': '会话列表',
+    'header.new': '新会话',
+    'header.newTitle': '新会话',
+    'header.clear': '清空',
+    'header.clearTitle': '清空当前会话',
+    'header.settings': '设置',
+    'header.settingsTitle': '设置',
+    'quick.summarize': '总结当前画布',
+    'quick.explain': '解释选中卡片',
+    'quick.overview': '全局盘点',
+    'quick.overviewPrompt': '请通读整个仓库：列出主要主题、它们之间的关系、重复或矛盾的地方，以及最应该补上的缺口。',
+    'prompt.summarize': '请总结当前画布「{path}」的全部节点与连线：主线是什么、有哪些支线、哪里还没展开？',
+    'prompt.explain': '请解释{label}（节点 {id}），并说明它在整张画布里的位置和作用：\n\n{content}',
+    'prompt.cardInCanvas': '画布「{path}」里的卡片',
+    'prompt.thisCard': '这张卡片',
+    'prompt.blankCard': '[空白卡片]',
+    'prompt.activeFile': '\n\n当前活动文件：{path}',
+    'input.placeholder': '问点什么…',
+    'hint.mobile': '点右下角发送',
+    'hint.desktop': 'Enter 发送 · Shift+Enter 换行',
+    'send.label': '发送',
+    'send.busy': '停止',
+    'send.aria': '发送',
+    'send.stopAria': '停止生成',
+    'sessions.title': '会话',
+    'sessions.new': '+ 新会话',
+    'sessions.collapse': '收起',
+    'sessions.switchAria': '切换到会话：{title}',
+    'sessions.delete': '删除会话',
+    'sessions.deleteAria': '删除会话：{title}',
+    'sessions.deleteLabel': '删除',
+    'action.copy': '复制',
+    'action.putCanvas': '放到画布',
+    'action.saveNote': '存为笔记',
+    'action.regenerate': '重新生成',
+    'action.delete': '删除',
+    'notice.busy': '正在生成中，先停止再试。',
+    'notice.openSettingsFailed': '打开设置失败：{msg}',
+    'notice.copied': '已复制',
+    'notice.copyFailed': '复制失败，请长按回答手动复制。',
+    'notice.noUserMessage': '找不到对应的用户问题。',
+    'notice.deleted': '已删除',
+    'notice.selectCanvasCard': '请先切到一个画布标签页，选中一张卡后再回来点。',
+    'notice.selectOneCard': '请在画布上只选中一张卡。',
+    'notice.openCanvasFirst': '请先打开一个画布标签页。',
+    'notice.openCanvasForPut': '请先打开一个画布标签页，再点“放到画布”。',
+    'notice.putCanvasFailed': '放到画布失败：{msg}',
+    'notice.savedNote': '已存为 {path}',
+    'notice.saveNoteFailed': '存为笔记失败：{msg}',
+    'status.generating': '生成中…',
+    'status.thinking': '思考中…',
+    'status.tool': '调用工具：{name} {args}',
+    'status.noContent': '模型没有返回内容',
+    'status.stoppedSuffix': '\n\n（已停止）',
+    'status.indexError': '目录索引生成失败：{msg}',
+    'status.requestFailed': '请求失败：{msg}',
+    'notice.requestFailed': 'AI Butler请求失败：{msg}',
+    'status.indexing': '建立语义索引 {done}/{total}',
+    'confirm.modalTitle': '请确认',
+    'confirm.defaultTitle': '确认操作？',
+    'confirm.cancel': '取消',
+    'confirm.ok': '确定',
+    'clear.title': '清空当前会话？',
+    'clear.message': '「{title}」里的 {count} 条消息会被清空，标题会重置为“新会话”。此操作无法撤销。',
+    'clear.messageOne': '「{title}」里的 {count} 条消息会被清空，标题会重置为“新会话”。此操作无法撤销。',
+    'clear.messageNoCount': '当前会话的标题会重置为“新会话”。此操作无法撤销。',
+    'clear.confirm': '清空会话',
+    'clear.empty': '当前会话已经是空的。',
+    'deleteSession.title': '删除这个会话？',
+    'deleteSession.message': '「{title}」里的 {count} 条消息会一起删除，且无法恢复。',
+    'deleteSession.messageOne': '「{title}」里的 {count} 条消息会一起删除，且无法恢复。',
+    'deleteSession.confirm': '删除会话',
+    'deleteMessage.title': '删除这条消息？',
+    'deleteMessage.userMessage': '这条提问和它后面的回答会一起删除，且无法恢复。',
+    'deleteMessage.assistantMessage': '这条回答会被删除，且无法恢复。',
+    'deleteMessage.confirm': '删除消息',
+    'settings.title': 'AI Butler 设置',
+    'settings.general': '通用',
+    'settings.language': '语言',
+    'settings.languageDesc': '界面和默认提示词使用的语言；自动跟随 Obsidian 的语言设置。',
+    'settings.languageAuto': '自动（跟随 Obsidian）',
+    'settings.languageZh': '中文',
+    'settings.languageEn': 'English',
+    'settings.connection': '连接',
+    'settings.baseUrlDesc': 'OpenAI 兼容的地址，例如 OpenCode Go：https://opencode.ai/zen/go/v1',
+    'settings.model': '模型',
+    'settings.embeddings': '语义检索（Embeddings）',
+    'settings.embeddingBaseUrlDesc': '例如 OpenCode Go：https://opencode.ai/inference/go/openai/v1',
+    'settings.embeddingModel': 'Embedding 模型',
+    'settings.embeddingModelDesc': '当前可用：qwen3-embedding-8b；text-embedding-3-small 在部分区域不可用',
+    'settings.embeddingDims': 'Embedding 维度',
+    'settings.embeddingDimsDesc': '默认 1024；改成 512 可以省一半缓存空间',
+    'settings.embeddingKeyDesc': '留空则使用上面的 API Key',
+    'settings.clearEmbeddings': '清空语义索引',
+    'settings.clearEmbeddingsDesc': '下次检索时会重新计算全部向量',
+    'settings.clear': '清空',
+    'settings.behavior': '行为',
+    'settings.systemPrompt': '角色提示词',
+    'settings.systemPromptDesc': '每次请求都会把仓库目录索引附在这段话后面。',
+    'settings.allowWrites': '允许写操作',
+    'settings.allowWritesDesc': '允许模型调用 create_card / update_card / connect_nodes / write_note',
+    'settings.maxToolRounds': '工具调用轮数上限',
+    'settings.maxToolRoundsDesc': '一轮提问里模型最多连续调用多少次工具，默认 50；用完会自动强制它直接回答。',
+    'settings.maxToolResult': '单次工具结果字符上限',
+    'settings.maxToolResultDesc': '一次工具调用返回给模型的最大字符数，默认 8000。',
+    'settings.maxHistory': '历史消息条数',
+    'settings.maxHistoryDesc': '每次请求带上最近多少条对话。',
+    'settings.openOnStartup': '启动时打开侧边栏',
+    'settings.refreshIndex': '立即刷新目录索引',
+    'settings.refresh': '刷新',
+    'cmd.open': '打开 AI Butler',
+    'cmd.refreshIndex': '刷新 AI Butler 目录索引',
+    'notice.embeddingsCleared': '语义索引已清空，下次检索会重建。',
+    'notice.embeddingFirst': '首次语义检索：正在建立索引（{count} 块）…',
+    'notice.indexRefreshed': 'AI Butler目录：{text} 文本 · {canvases} 画布 · {other} 其他',
+    'notice.indexRefreshFailed': '刷新目录索引失败：{msg}',
+    'index.title': '# 仓库目录索引',
+    'index.summary': '共有 {files} 个文件：文本/画布 {text} 个，非文本 {other} 个。',
+    'index.guide': '这里只有目录；需要内容时调用工具：search_vault（关键词+语义搜索）、read_file（读文本）、read_canvas（读画布）、list_files（列文件）、get_active_context（当前选中的画布卡片）。',
+    'index.textHeading': '## 文本与画布',
+    'index.otherHeading': '## 非文本（按目录和类型汇总）',
+    'index.groupCount': '- {key}: {count} 个',
+    'embedding.requestFailed': 'Embedding 请求失败：{msg}',
+    'embedding.notJson': 'Embedding 返回非 JSON',
+    'embedding.empty': 'Embedding 返回为空',
+    'outline.summary': '{nodes} 个节点，{edges} 条连线',
+    'outline.edges': '连线：',
+    'outline.truncated': '\n…[概览已截断，可对具体节点用 node_id 读取]',
+    'tool.listFiles.desc': '列出仓库文件，可按目录前缀和扩展名过滤。',
+    'tool.listFiles.folder': '目录前缀，例如 笔记/STM32',
+    'tool.listFiles.ext': '扩展名，例如 md 或 canvas',
+    'tool.listFiles.limit': '最多返回多少个，默认 120',
+    'tool.search.desc': '搜索仓库文本和画布节点文字。mode 可选 hybrid（默认，关键词+语义）、keyword、semantic；画布结果会标出 [node id]。',
+    'tool.search.mode': '搜索模式：hybrid（默认）、keyword、semantic',
+    'tool.search.query': '搜索词或问题',
+    'tool.search.limit': '返回条数，默认 5',
+    'tool.readFile.desc': '读取文本文件内容，可用 offset / max_chars 分块。画布请用 read_canvas。',
+    'tool.readFile.offset': '起始字符位置，默认 0',
+    'tool.readFile.maxChars': '最多读取字符数，默认 8000',
+    'tool.readCanvas.desc': '读取画布结构与内容：默认返回全部节点概览和连线；传 node_id 返回该节点的完整文字。',
+    'tool.readCanvas.path': '画布文件路径',
+    'tool.readCanvas.nodeId': '可选，只看这个节点',
+    'tool.getActive.desc': '返回当前打开的文件路径，以及画布上选中的节点文字。',
+    'tool.createCard.desc': '在画布上新建一张文本卡片。仅在用户明确要求写入时使用。不传 canvas 则用当前画布。',
+    'tool.createCard.canvas': '画布路径，可选',
+    'tool.createCard.text': '卡片文字',
+    'tool.createCard.parent': '可选，把新卡放在这个节点右边并连箭头',
+    'tool.createCard.color': '可选颜色编号 1-6，默认 6',
+    'tool.updateCard.desc': '修改画布上某张文字卡片的内容。仅在用户明确要求写入时使用。',
+    'tool.updateCard.canvas': '画布路径，可选（默认当前画布）',
+    'tool.updateCard.nodeId': '节点 id',
+    'tool.updateCard.text': '新文字',
+    'tool.updateCard.mode': '默认 replace',
+    'tool.connect.desc': '在画布上给两个节点连一条箭头。仅在用户明确要求写入时使用。',
+    'tool.connect.canvas': '画布路径，可选（默认当前画布）',
+    'tool.connect.label': '可选连线标签',
+    'tool.writeNote.desc': '创建或写入 Markdown 笔记。仅在用户明确要求写入时使用。',
+    'tool.writeNote.path': '相对仓库的路径，例如 笔记/新笔记.md',
+    'tool.writeNote.mode': '默认 create',
+    'tool.err.badJson': 'ERROR: 参数不是合法 JSON: {raw}',
+    'tool.err.unknown': 'ERROR: 未知工具 {name}',
+    'tool.err.noActiveCanvas': 'ERROR: 没有活动画布，请先打开一个画布或传 canvas 路径。',
+    'tool.err.notCanvas': 'ERROR: {path} 不是画布。',
+    'tool.err.textRequired': 'ERROR: text 不能为空',
+    'tool.err.nodeIdRequired': 'ERROR: node_id 必填',
+    'tool.err.fromToRequired': 'ERROR: from_node_id 和 to_node_id 必填',
+    'tool.err.pathRequired': 'ERROR: path 必填',
+    'tool.err.pathDotDot': 'ERROR: 路径不能包含 ..',
+    'tool.err.folderNotNote': 'ERROR: {path} 是一个文件夹，不是笔记。',
+    'tool.err.exists': 'ERROR: {path} 已存在。用 mode=append 追加，或 mode=overwrite 覆盖。',
+    'tool.err.fileNotFound': 'ERROR: 找不到文件 {path}',
+    'tool.err.canvasNotFound': 'ERROR: 找不到画布 {path}',
+    'tool.err.canvasJson': 'ERROR: 画布 JSON 解析失败。',
+    'tool.err.nodeNotFound': 'ERROR: 没有节点 {id}',
+    'tool.err.readFailed': 'ERROR: 读取失败 {msg}',
+    'tool.err.queryRequired': 'ERROR: query 不能为空',
+    'tool.err.notText': 'ERROR: {path} 不是文本文件，无法读取内容。',
+    'tool.err.useReadCanvas': '这是画布文件，请用 read_canvas 读取结构与节点。',
+    'tool.err.canvasNotFoundSimple': '找不到画布 {path}',
+    'tool.err.canvasParseFailed': '画布 JSON 解析失败',
+    'tool.err.parentNotFound': '找不到父节点 {id}',
+    'tool.err.nodeNotFoundSimple': '找不到节点 {id}',
+    'tool.err.requestFailed': '请求失败：{msg}',
+    'tool.err.modelNotJson': '模型返回不是合法 JSON',
+    'tool.search.noMatchSem': '没有找到匹配（语义检索不可用：{err}）',
+    'tool.search.noMatch': '没有找到匹配。试试换关键词，或用 mode=semantic。',
+    'tool.search.semUnavailable': '注意：语义检索不可用（{err}），以上只用了关键词。',
+    'tool.list.header': '共 {count} 个文件：\n{lines}',
+    'tool.list.headerFolder': '共 {count} 个文件（目录 {folder}）：\n{lines}',
+    'tool.list.more': '…还有 {count} 个未列出',
+    'tool.readFile.header': '文件 {path}（字符 {start}-{end} / {total}）\n---\n{chunk}{more}',
+    'tool.readFile.more': '\n\n[还有内容，offset={offset}，总长 {total}]',
+    'tool.canvas.nodeHeader': '节点 {id} ({type}) 位于 ({x},{y})',
+    'tool.ctx.activeFile': '当前活动文件：{path}',
+    'tool.ctx.noFile': '（无）',
+    'tool.ctx.recentCanvasNotFocused': '最近使用的画布：{path}（当前焦点不在画布上）',
+    'tool.ctx.currentCanvas': '当前画布：{path}',
+    'tool.ctx.selectedNodes': '画布选中 {count} 个节点：',
+    'tool.ctx.noSelection': '（没有选中节点）',
+    'tool.ctx.recentCanvasClosed': '最近使用的画布：{path}（当前未打开）',
+    'tool.create.created': '已在 {canvas} 创建卡片 {id}{edge}',
+    'tool.create.edge': '，并从 {parent} 连了箭头',
+    'tool.update.updated': '已更新 {canvas} 的节点 {node}（{mode}）',
+    'tool.connect.exists': '连线已存在：{id}',
+    'tool.connect.added': '已在 {canvas} 添加连线 {from} → {to}（{id}）',
+    'tool.note.appended': '已追加到 {path}',
+    'tool.note.overwrote': '已覆盖 {path}',
+    'tool.note.created': '已创建 {path}',
+    'tool.roundLimit': '（系统提示：工具调用轮数已达上限，请停止调用工具，直接根据已获得的信息给出最终回答。）',
+    'note.filenamePrefix': '回答',
+  },
+  en: {
+    'image.placeholder': '[image data]',
+    'default.title': 'New chat',
+    'session.meta': '{count} messages · {time}',
+    'session.metaOne': '{count} message · {time}',
+    'badge.loading': 'Reading vault index…',
+    'badge.meta': '{text} text · {canvases} canvases · {other} other',
+    'empty.title': 'What would you like to explore?',
+    'empty.desc': "I can see the whole vault: {text} text items, {canvases} canvases, and {other} other files. I'll look things up when needed.",
+    'empty.descNoMeta': "I can see the whole vault: notes, canvases, and a file index. I'll look things up when needed.",
+    'suggest.about': 'What is this vault about?',
+    'suggest.canvas': 'Summarize current canvas',
+    'suggest.recent': 'What have I been studying?',
+    'header.sessions': 'Chats',
+    'header.sessionsTitle': 'Chat list',
+    'header.new': 'New',
+    'header.newTitle': 'New chat',
+    'header.clear': 'Clear',
+    'header.clearTitle': 'Clear current chat',
+    'header.settings': 'Settings',
+    'header.settingsTitle': 'Settings',
+    'quick.summarize': 'Summarize canvas',
+    'quick.explain': 'Explain card',
+    'quick.overview': 'Vault overview',
+    'quick.overviewPrompt': 'Read through the whole vault: list the main topics, how they relate to each other, any duplicates or contradictions, and the most important gaps to fill.',
+    'prompt.summarize': 'Summarize all nodes and connections in the current canvas "{path}": what is the main thread, what branches exist, and where is it still unfinished?',
+    'prompt.explain': 'Explain {label} (node {id}) and describe its role and position in the whole canvas:\n\n{content}',
+    'prompt.cardInCanvas': 'the card in canvas "{path}"',
+    'prompt.thisCard': 'this card',
+    'prompt.blankCard': '[blank card]',
+    'prompt.activeFile': '\n\nCurrent active file: {path}',
+    'input.placeholder': 'Ask something…',
+    'hint.mobile': 'Tap Send at bottom right',
+    'hint.desktop': 'Enter to send · Shift+Enter for a new line',
+    'send.label': 'Send',
+    'send.busy': 'Stop',
+    'send.aria': 'Send',
+    'send.stopAria': 'Stop generating',
+    'sessions.title': 'Chats',
+    'sessions.new': '+ New chat',
+    'sessions.collapse': 'Collapse',
+    'sessions.switchAria': 'Switch to chat: {title}',
+    'sessions.delete': 'Delete chat',
+    'sessions.deleteAria': 'Delete chat: {title}',
+    'sessions.deleteLabel': 'Delete',
+    'action.copy': 'Copy',
+    'action.putCanvas': 'Put on canvas',
+    'action.saveNote': 'Save as note',
+    'action.regenerate': 'Regenerate',
+    'action.delete': 'Delete',
+    'notice.busy': 'Still generating. Stop first and try again.',
+    'notice.openSettingsFailed': 'Could not open settings: {msg}',
+    'notice.copied': 'Copied',
+    'notice.copyFailed': 'Copy failed. Long-press the reply to copy it manually.',
+    'notice.noUserMessage': 'Could not find the matching user message.',
+    'notice.deleted': 'Deleted',
+    'notice.selectCanvasCard': 'Open a canvas tab and select a card, then come back and try again.',
+    'notice.selectOneCard': 'Select exactly one card on the canvas.',
+    'notice.openCanvasFirst': 'Open a canvas tab first.',
+    'notice.openCanvasForPut': 'Open a canvas tab before using “Put on canvas”.',
+    'notice.putCanvasFailed': 'Could not put on canvas: {msg}',
+    'notice.savedNote': 'Saved as {path}',
+    'notice.saveNoteFailed': 'Could not save as note: {msg}',
+    'status.generating': 'Generating…',
+    'status.thinking': 'Thinking…',
+    'status.tool': 'Calling tool: {name} {args}',
+    'status.noContent': 'The model returned no content',
+    'status.stoppedSuffix': '\n\n(Stopped)',
+    'status.indexError': 'Failed to build vault index: {msg}',
+    'status.requestFailed': 'Request failed: {msg}',
+    'notice.requestFailed': 'AI Butler request failed: {msg}',
+    'status.indexing': 'Building semantic index {done}/{total}',
+    'confirm.modalTitle': 'Confirm',
+    'confirm.defaultTitle': 'Confirm action?',
+    'confirm.cancel': 'Cancel',
+    'confirm.ok': 'OK',
+    'clear.title': 'Clear this chat?',
+    'clear.message': 'This will remove {count} messages from "{title}" and reset the title to "New chat". This cannot be undone.',
+    'clear.messageOne': 'This will remove 1 message from "{title}" and reset the title to "New chat". This cannot be undone.',
+    'clear.messageNoCount': 'The chat title will be reset to "New chat". This cannot be undone.',
+    'clear.confirm': 'Clear chat',
+    'clear.empty': 'This chat is already empty.',
+    'deleteSession.title': 'Delete this chat?',
+    'deleteSession.message': '"{title}" and its {count} messages will be deleted. This cannot be undone.',
+    'deleteSession.messageOne': '"{title}" and its 1 message will be deleted. This cannot be undone.',
+    'deleteSession.confirm': 'Delete chat',
+    'deleteMessage.title': 'Delete this message?',
+    'deleteMessage.userMessage': "This question and its replies will be deleted. This cannot be undone.",
+    'deleteMessage.assistantMessage': 'This reply will be deleted. This cannot be undone.',
+    'deleteMessage.confirm': 'Delete message',
+    'settings.title': 'AI Butler settings',
+    'settings.general': 'General',
+    'settings.language': 'Language',
+    'settings.languageDesc': 'Language for the interface and built-in prompts. Auto follows Obsidian.',
+    'settings.languageAuto': 'Auto (follow Obsidian)',
+    'settings.languageZh': '中文',
+    'settings.languageEn': 'English',
+    'settings.connection': 'Connection',
+    'settings.baseUrlDesc': 'OpenAI-compatible endpoint, e.g. OpenCode Go: https://opencode.ai/zen/go/v1',
+    'settings.model': 'Model',
+    'settings.embeddings': 'Semantic search (embeddings)',
+    'settings.embeddingBaseUrlDesc': 'e.g. OpenCode Go: https://opencode.ai/inference/go/openai/v1',
+    'settings.embeddingModel': 'Embedding model',
+    'settings.embeddingModelDesc': 'Available: qwen3-embedding-8b; text-embedding-3-small may be unavailable in some regions',
+    'settings.embeddingDims': 'Embedding dimensions',
+    'settings.embeddingDimsDesc': 'Default is 1024; set 512 to halve the cache size',
+    'settings.embeddingKeyDesc': 'Leave empty to reuse the API key above',
+    'settings.clearEmbeddings': 'Clear semantic index',
+    'settings.clearEmbeddingsDesc': 'All vectors will be recomputed on the next search',
+    'settings.clear': 'Clear',
+    'settings.behavior': 'Behavior',
+    'settings.systemPrompt': 'System prompt',
+    'settings.systemPromptDesc': 'The vault directory index is appended to this prompt on every request.',
+    'settings.allowWrites': 'Allow write actions',
+    'settings.allowWritesDesc': 'Allow the model to call create_card / update_card / connect_nodes / write_note',
+    'settings.maxToolRounds': 'Max tool-call rounds',
+    'settings.maxToolRoundsDesc': 'Maximum tool calls the model can make in one turn (default 50). After that it is forced to answer directly.',
+    'settings.maxToolResult': 'Max tool result characters',
+    'settings.maxToolResultDesc': 'Maximum characters returned by one tool call (default 8000).',
+    'settings.maxHistory': 'History messages',
+    'settings.maxHistoryDesc': 'Number of recent messages included with each request.',
+    'settings.openOnStartup': 'Open sidebar on startup',
+    'settings.refreshIndex': 'Refresh vault index now',
+    'settings.refresh': 'Refresh',
+    'cmd.open': 'Open AI Butler',
+    'cmd.refreshIndex': 'Refresh AI Butler vault index',
+    'notice.embeddingsCleared': 'Semantic index cleared. It will be rebuilt on the next search.',
+    'notice.embeddingFirst': 'First semantic search: building index ({count} chunks)…',
+    'notice.indexRefreshed': 'AI Butler index: {text} text · {canvases} canvases · {other} other',
+    'notice.indexRefreshFailed': 'Failed to refresh vault index: {msg}',
+    'index.title': '# Vault directory index',
+    'index.summary': '{files} files total: {text} text/canvas, {other} non-text.',
+    'index.guide': 'This is only a directory. Call tools when you need content: search_vault (keyword + semantic search), read_file (read text), read_canvas (read canvas), list_files (list files), get_active_context (currently selected canvas card).',
+    'index.textHeading': '## Text & canvases',
+    'index.otherHeading': '## Non-text files (grouped by folder & type)',
+    'index.groupCount': '- {key}: {count}',
+    'embedding.requestFailed': 'Embedding request failed: {msg}',
+    'embedding.notJson': 'Embedding endpoint returned non-JSON',
+    'embedding.empty': 'Embedding response was empty',
+    'outline.summary': '{nodes} nodes, {edges} edges',
+    'outline.edges': 'Connections:',
+    'outline.truncated': '\n…[Overview truncated. Use node_id to read a specific node.]',
+    'tool.listFiles.desc': 'List vault files, optionally filtered by folder prefix and extension.',
+    'tool.listFiles.folder': 'Folder prefix, e.g. Notes/STM32',
+    'tool.listFiles.ext': 'Extension, e.g. md or canvas',
+    'tool.listFiles.limit': 'Maximum number of files to return (default 120)',
+    'tool.search.desc': 'Search vault text and canvas node text. mode can be hybrid (default, keyword + semantic), keyword, or semantic; canvas results include [node id].',
+    'tool.search.mode': 'Search mode: hybrid (default), keyword, or semantic',
+    'tool.search.query': 'Search terms or question',
+    'tool.search.limit': 'Number of results to return (default 5)',
+    'tool.readFile.desc': 'Read a text file. Use offset / max_chars for pagination. Use read_canvas for canvases.',
+    'tool.readFile.offset': 'Starting character offset (default 0)',
+    'tool.readFile.maxChars': 'Maximum characters to read (default 8000)',
+    'tool.readCanvas.desc': "Read canvas structure and content: returns an overview of all nodes and edges by default; pass node_id to get that node's full text.",
+    'tool.readCanvas.path': 'Canvas file path',
+    'tool.readCanvas.nodeId': 'Optional: read only this node',
+    'tool.getActive.desc': 'Return the current active file path and the text of selected canvas nodes.',
+    'tool.createCard.desc': 'Create a new text card on a canvas. Use only when the user explicitly asks to write. Uses the current canvas if canvas is omitted.',
+    'tool.createCard.canvas': 'Canvas path (optional)',
+    'tool.createCard.text': 'Card text',
+    'tool.createCard.parent': 'Optional: place the new card to the right of this node and connect it with an arrow',
+    'tool.createCard.color': 'Optional color number 1-6 (default 6)',
+    'tool.updateCard.desc': 'Update the text of a card on a canvas. Use only when the user explicitly asks to write.',
+    'tool.updateCard.canvas': 'Canvas path (optional; defaults to current canvas)',
+    'tool.updateCard.nodeId': 'Node id',
+    'tool.updateCard.text': 'New text',
+    'tool.updateCard.mode': 'Defaults to replace',
+    'tool.connect.desc': 'Connect two canvas nodes with an arrow. Use only when the user explicitly asks to write.',
+    'tool.connect.canvas': 'Canvas path (optional; defaults to current canvas)',
+    'tool.connect.label': 'Optional edge label',
+    'tool.writeNote.desc': 'Create or write a Markdown note. Use only when the user explicitly asks to write.',
+    'tool.writeNote.path': 'Vault-relative path, e.g. Notes/New note.md',
+    'tool.writeNote.mode': 'Defaults to create',
+    'tool.err.badJson': 'ERROR: arguments are not valid JSON: {raw}',
+    'tool.err.unknown': 'ERROR: unknown tool {name}',
+    'tool.err.noActiveCanvas': 'ERROR: no active canvas. Open a canvas or pass a canvas path.',
+    'tool.err.notCanvas': 'ERROR: {path} is not a canvas.',
+    'tool.err.textRequired': 'ERROR: text is required',
+    'tool.err.nodeIdRequired': 'ERROR: node_id is required',
+    'tool.err.fromToRequired': 'ERROR: from_node_id and to_node_id are required',
+    'tool.err.pathRequired': 'ERROR: path is required',
+    'tool.err.pathDotDot': 'ERROR: path must not contain ..',
+    'tool.err.folderNotNote': 'ERROR: {path} is a folder, not a note.',
+    'tool.err.exists': 'ERROR: {path} already exists. Use mode=append to append or mode=overwrite to overwrite.',
+    'tool.err.fileNotFound': 'ERROR: file not found: {path}',
+    'tool.err.canvasNotFound': 'ERROR: canvas not found: {path}',
+    'tool.err.canvasJson': 'ERROR: failed to parse canvas JSON.',
+    'tool.err.nodeNotFound': 'ERROR: no node {id}',
+    'tool.err.readFailed': 'ERROR: read failed: {msg}',
+    'tool.err.queryRequired': 'ERROR: query is required',
+    'tool.err.notText': 'ERROR: {path} is not a text file and cannot be read.',
+    'tool.err.useReadCanvas': 'This is a canvas file. Use read_canvas to read its structure and nodes.',
+    'tool.err.canvasNotFoundSimple': 'Canvas not found: {path}',
+    'tool.err.canvasParseFailed': 'Failed to parse canvas JSON',
+    'tool.err.parentNotFound': 'Parent node not found: {id}',
+    'tool.err.nodeNotFoundSimple': 'Node not found: {id}',
+    'tool.err.requestFailed': 'Request failed: {msg}',
+    'tool.err.modelNotJson': 'Model response is not valid JSON',
+    'tool.search.noMatchSem': 'No matches found (semantic search unavailable: {err})',
+    'tool.search.noMatch': 'No matches found. Try different keywords or use mode=semantic.',
+    'tool.search.semUnavailable': 'Note: semantic search was unavailable ({err}); keyword search results are shown above.',
+    'tool.list.header': '{count} files:\n{lines}',
+    'tool.list.headerFolder': '{count} files (folder: {folder}):\n{lines}',
+    'tool.list.more': '…and {count} more not listed',
+    'tool.readFile.header': 'File {path} (chars {start}-{end} / {total})\n---\n{chunk}{more}',
+    'tool.readFile.more': '\n\n[More content available; offset={offset}, total length {total}]',
+    'tool.canvas.nodeHeader': 'Node {id} ({type}) at ({x},{y})',
+    'tool.ctx.activeFile': 'Current active file: {path}',
+    'tool.ctx.noFile': '(none)',
+    'tool.ctx.recentCanvasNotFocused': 'Most recent canvas: {path} (canvas is not focused)',
+    'tool.ctx.currentCanvas': 'Current canvas: {path}',
+    'tool.ctx.selectedNodes': 'Selected on canvas ({count}):',
+    'tool.ctx.noSelection': '(no node selected)',
+    'tool.ctx.recentCanvasClosed': 'Most recent canvas: {path} (not currently open)',
+    'tool.create.created': 'Created card {id} in {canvas}{edge}',
+    'tool.create.edge': ', connected by an arrow from {parent}',
+    'tool.update.updated': 'Updated node {node} in {canvas} ({mode})',
+    'tool.connect.exists': 'Connection already exists: {id}',
+    'tool.connect.added': 'Added connection {from} → {to} in {canvas} ({id})',
+    'tool.note.appended': 'Appended to {path}',
+    'tool.note.overwrote': 'Overwrote {path}',
+    'tool.note.created': 'Created {path}',
+    'tool.roundLimit': '(System note: tool-call round limit reached. Stop calling tools and answer directly using the information you already have.)',
+    'note.filenamePrefix': 'Answer',
+  },
+};
+
+function isBuiltinSystemPrompt(text) {
+  const norm = (v) => String(v || '').replace(/\r\n/g, '\n').trim();
+  const value = norm(text);
+  if (!value) return true;
+  const builtins = [
+    DEFAULT_SYSTEM_ZH,
+    DEFAULT_SYSTEM_EN,
+    DEFAULT_SYSTEM_ZH.replace('AI Butler', 'AI 管家'),
+    DEFAULT_SYSTEM_EN.replace('AI Butler', 'AI 管家'),
+  ];
+  return builtins.some((item) => norm(item) === value);
+}
+
+function resolvePluginLanguage(setting) {
+  if (setting === 'zh' || setting === 'en') return setting;
+  try {
+    const stored = (window.localStorage.getItem('language') || '').trim().toLowerCase();
+    if (stored) return stored.startsWith('zh') ? 'zh' : 'en';
+  } catch (e) {}
+  try {
+    const loc = (window.moment && window.moment.locale && window.moment.locale()) || '';
+    if (loc) return String(loc).toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  } catch (e) {}
+  try {
+    const nav = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    if (nav) return nav.startsWith('zh') ? 'zh' : 'en';
+  } catch (e) {}
+  return 'en';
+}
+
+function translate(lang, key, vars) {
+  const dict = I18N[lang] || I18N.en;
+  let text = dict[key];
+  if (text === undefined) text = I18N.en[key];
+  if (text === undefined) text = key;
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (m, name) =>
+    vars[name] !== undefined && vars[name] !== null ? String(vars[name]) : m
+  );
+}
+
 const DEFAULT_SETTINGS = {
+  language: 'auto',
   baseUrl: 'https://opencode.ai/zen/go/v1',
   apiKey: '',
   model: 'deepseek-v4.1-flash',
-  systemPrompt: DEFAULT_SYSTEM,
+  systemPrompt: '',
   maxToolRounds: 50,
   maxToolResultChars: 8000,
   maxHistory: 40,
@@ -54,8 +558,11 @@ function estTokens(s) {
   return cjk + Math.ceil((s.length - cjk) / 4);
 }
 
-function stripImages(s) {
-  return s.replace(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+/g, '[图片数据]');
+function stripImages(s, lang) {
+  return s.replace(
+    /data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+/g,
+    translate(lang || 'en', 'image.placeholder')
+  );
 }
 
 function sizeLabel(bytes) {
@@ -124,12 +631,12 @@ async function copyText(text) {
   }
 }
 
-function nodeDataText(data) {
+function nodeDataText(data, lang) {
   const d = data || {};
-  let content = d.text ? stripImages(String(d.text)) : '';
+  let content = d.text ? stripImages(String(d.text), lang) : '';
   if (!content && d.file) content = `file: ${d.file}${d.subpath ? '#' + d.subpath : ''}`;
   if (!content && d.url) content = `url: ${d.url}`;
-  if (!content && d.label) content = `label: ${stripImages(String(d.label))}`;
+  if (!content && d.label) content = `label: ${stripImages(String(d.label), lang)}`;
   return content;
 }
 
@@ -188,22 +695,23 @@ function cosine(a, b) {
   return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
 }
 
-function serializeCanvasOutline(raw, maxChars) {
+function serializeCanvasOutline(raw, maxChars, lang) {
+  const tr = (key, vars) => translate(lang || 'en', key, vars);
   let data;
   try {
     data = JSON.parse(raw);
   } catch (e) {
-    return stripImages(raw).slice(0, maxChars);
+    return stripImages(raw, lang).slice(0, maxChars);
   }
   const nodes = data.nodes || [];
   const edges = data.edges || [];
-  const lines = [`${nodes.length} 个节点，${edges.length} 条连线`];
+  const lines = [tr('outline.summary', { nodes: nodes.length, edges: edges.length })];
   for (const n of nodes) {
     let text = '';
-    if (n.text) text = stripImages(String(n.text)).replace(/\s+/g, ' ').slice(0, 180);
+    if (n.text) text = stripImages(String(n.text), lang).replace(/\s+/g, ' ').slice(0, 180);
     else if (n.file) text = `file=${n.file}`;
     else if (n.url) text = `url=${n.url}`;
-    else if (n.label) text = `label=${stripImages(String(n.label))}`;
+    else if (n.label) text = `label=${stripImages(String(n.label), lang)}`;
     lines.push(
       `- [${n.id}] ${n.type || 'text'} @(${Math.round(n.x ?? 0)},${Math.round(n.y ?? 0)})` +
         (n.color ? ` color=${n.color}` : '') +
@@ -212,15 +720,16 @@ function serializeCanvasOutline(raw, maxChars) {
     );
   }
   if (edges.length) {
-    lines.push('连线：');
+    lines.push(tr('outline.edges'));
     for (const e of edges) {
       lines.push(
-        `- ${e.fromNode} → ${e.toNode}` + (e.label ? ` (${stripImages(String(e.label))})` : '')
+        `- ${e.fromNode} → ${e.toNode}` +
+          (e.label ? ` (${stripImages(String(e.label), lang)})` : '')
       );
     }
   }
   let out = lines.join('\n');
-  if (out.length > maxChars) out = out.slice(0, maxChars) + '\n…[概览已截断，可对具体节点用 node_id 读取]';
+  if (out.length > maxChars) out = out.slice(0, maxChars) + tr('outline.truncated');
   return out;
 }
 
@@ -239,6 +748,10 @@ class ButlerView extends ItemView {
 
   getViewType() {
     return VIEW_TYPE;
+  }
+
+  t(key, vars) {
+    return this.plugin.t(key, vars);
   }
 
   getDisplayText() {
@@ -266,7 +779,7 @@ class ButlerView extends ItemView {
     setIcon(avatar, 'bot');
     const titles = brand.createDiv({ cls: 'ai-butler-titles' });
     titles.createDiv({ cls: 'ai-butler-title', text: 'AI Butler' });
-    this.badgeEl = titles.createDiv({ cls: 'ai-butler-badge', text: '正在读取目录…' });
+    this.badgeEl = titles.createDiv({ cls: 'ai-butler-badge', text: this.t('badge.loading') });
 
     const actions = header.createDiv({ cls: 'ai-butler-header-actions' });
     const addHeaderButton = (icon, label, title, fn) => {
@@ -284,13 +797,22 @@ class ButlerView extends ItemView {
       });
       return b;
     };
-    this.sessionBtn = addHeaderButton('messages-square', '会话', '会话列表', () =>
-      this.toggleSessions()
+    this.sessionBtn = addHeaderButton(
+      'messages-square',
+      this.t('header.sessions'),
+      this.t('header.sessionsTitle'),
+      () => this.toggleSessions()
     );
     this.sessionBtn.setAttr('aria-expanded', 'false');
-    addHeaderButton('plus', '新会话', '新会话', () => this.newSession());
-    addHeaderButton('eraser', '清空', '清空当前会话', () => this.clearChat());
-    addHeaderButton('settings', '设置', '设置', () => this.openSettings());
+    addHeaderButton('plus', this.t('header.new'), this.t('header.newTitle'), () =>
+      this.newSession()
+    );
+    addHeaderButton('eraser', this.t('header.clear'), this.t('header.clearTitle'), () =>
+      this.clearChat()
+    );
+    addHeaderButton('settings', this.t('header.settings'), this.t('header.settingsTitle'), () =>
+      this.openSettings()
+    );
 
     this.sessionWrap = root.createDiv({ cls: 'ai-butler-sessions-wrap' });
     this.sessionWrap.addClass('is-hidden');
@@ -308,16 +830,16 @@ class ButlerView extends ItemView {
       b.onclick = fn;
       this.quickBtns.push(b);
     };
-    addQuick('layout-dashboard', '总结当前画布', () => this.summarizeCanvas());
-    addQuick('sparkles', '解释选中卡片', () => this.explainSelection());
-    addQuick('list', '全局盘点', () =>
-      this.sendText('请通读整个仓库：列出主要主题、它们之间的关系、重复或矛盾的地方，以及最应该补上的缺口。')
+    addQuick('layout-dashboard', this.t('quick.summarize'), () => this.summarizeCanvas());
+    addQuick('sparkles', this.t('quick.explain'), () => this.explainSelection());
+    addQuick('list', this.t('quick.overview'), () =>
+      this.sendText(this.t('quick.overviewPrompt'))
     );
 
     const composer = root.createDiv({ cls: 'ai-butler-composer' });
     const inputWrap = composer.createDiv({ cls: 'ai-butler-input-wrap' });
     this.inputEl = inputWrap.createEl('textarea', { cls: 'ai-butler-input' });
-    this.inputEl.placeholder = '问点什么…';
+    this.inputEl.placeholder = this.t('input.placeholder');
     this.inputEl.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !Platform.isMobile) {
         e.preventDefault();
@@ -333,8 +855,10 @@ class ButlerView extends ItemView {
     this.statusEl = statusRow.createSpan({ cls: 'ai-butler-status' });
     statusRow.createSpan({
       cls: 'ai-butler-hint',
-      text: Platform.isMobile ? '点右下角发送' : 'Enter 发送 · Shift+Enter 换行',
+      text: Platform.isMobile ? this.t('hint.mobile') : this.t('hint.desktop'),
     });
+    this.sessionBtn.classList.toggle('is-active', this.sessionsOpen);
+    this.sessionBtn.setAttr('aria-expanded', this.sessionsOpen ? 'true' : 'false');
     this.refreshSessionsPanel();
   }
 
@@ -366,7 +890,9 @@ class ButlerView extends ItemView {
     try {
       new ButlerSettingsModal(this.app, this.plugin).open();
     } catch (e) {
-      new Notice('打开设置失败：' + (e && e.message ? e.message : String(e)));
+      new Notice(
+        this.t('notice.openSettingsFailed', { msg: e && e.message ? e.message : String(e) })
+      );
     }
   }
 
@@ -377,11 +903,14 @@ class ButlerView extends ItemView {
     if (!this.sessionsOpen) return;
     const plugin = this.plugin;
     const head = box.createDiv({ cls: 'ai-butler-sessions-head' });
-    head.createSpan({ cls: 'ai-butler-ctx-title', text: '会话' });
-    const add = head.createEl('button', { cls: 'ai-butler-ctx-btn', text: '+ 新会话' });
+    head.createSpan({ cls: 'ai-butler-ctx-title', text: this.t('sessions.title') });
+    const add = head.createEl('button', { cls: 'ai-butler-ctx-btn', text: this.t('sessions.new') });
     add.type = 'button';
     add.onclick = () => this.newSession();
-    const collapse = head.createEl('button', { cls: 'ai-butler-ctx-collapse', text: '收起' });
+    const collapse = head.createEl('button', {
+      cls: 'ai-butler-ctx-collapse',
+      text: this.t('sessions.collapse'),
+    });
     collapse.type = 'button';
     collapse.onclick = () => this.toggleSessions();
 
@@ -393,22 +922,27 @@ class ButlerView extends ItemView {
       const row = body.createDiv({
         cls: 'ai-butler-session' + (s.id === plugin.activeSessionId ? ' is-active' : ''),
       });
+      const title = s.title || this.t('default.title');
+      const count = Array.isArray(s.messages) ? s.messages.length : 0;
       const main = row.createEl('button', { cls: 'ai-butler-session-main' });
       main.type = 'button';
-      main.setAttr('aria-label', `切换到会话：${s.title || '新会话'}`);
-      main.createSpan({ cls: 'ai-butler-session-name', text: s.title || '新会话' });
+      main.setAttr('aria-label', this.t('sessions.switchAria', { title }));
+      main.createSpan({ cls: 'ai-butler-session-name', text: title });
       main.createSpan({
         cls: 'ai-butler-session-meta',
-        text: `${(s.messages || []).length} 条 · ${this.formatTime(s.updatedAt)}`,
+        text: this.t(count === 1 ? 'session.metaOne' : 'session.meta', {
+          count,
+          time: this.formatTime(s.updatedAt),
+        }),
       });
       main.onclick = () => this.switchSession(s.id);
       const del = row.createEl('button', { cls: 'ai-butler-session-del' });
       del.type = 'button';
-      del.title = '删除会话';
-      del.setAttr('aria-label', `删除会话：${s.title || '新会话'}`);
+      del.title = this.t('sessions.delete');
+      del.setAttr('aria-label', this.t('sessions.deleteAria', { title }));
       const delIcon = del.createSpan({ cls: 'ai-butler-session-del-icon' });
       setIcon(delIcon, 'trash-2');
-      del.createSpan({ cls: 'ai-butler-session-del-label', text: '删除' });
+      del.createSpan({ cls: 'ai-butler-session-del-label', text: this.t('sessions.deleteLabel') });
       del.onclick = (e) => {
         e.stopPropagation();
         this.deleteSession(s.id);
@@ -425,10 +959,10 @@ class ButlerView extends ItemView {
 
   newSession() {
     if (this.busy) {
-      new Notice('正在生成中，先停止再试。');
+      new Notice(this.t('notice.busy'));
       return;
     }
-    this.plugin.createSession('新会话');
+    this.plugin.createSession('');
     this.plugin.saveAll();
     this.setSessionsOpen(false);
     this.renderMessages();
@@ -437,7 +971,7 @@ class ButlerView extends ItemView {
 
   switchSession(id) {
     if (this.busy) {
-      new Notice('正在生成中，先停止再试。');
+      new Notice(this.t('notice.busy'));
       return;
     }
     if (id === this.plugin.activeSessionId) {
@@ -453,17 +987,22 @@ class ButlerView extends ItemView {
 
   async deleteSession(id) {
     if (this.busy) {
-      new Notice('正在生成中，先停止再试。');
+      new Notice(this.t('notice.busy'));
       return;
     }
     const target = this.plugin.sessions.find((s) => s.id === id);
     if (!target) return;
     const count = Array.isArray(target.messages) ? target.messages.length : 0;
+    const title = target.title || this.t('default.title');
     const ok = await confirmDialog(this.app, {
+      lang: this.plugin.lang,
       icon: 'trash-2',
-      title: '删除这个会话？',
-      message: `「${target.title || '新会话'}」里的 ${count} 条消息会一起删除，且无法恢复。`,
-      confirmLabel: '删除会话',
+      title: this.t('deleteSession.title'),
+      message: this.t(count === 1 ? 'deleteSession.messageOne' : 'deleteSession.message', {
+        title,
+        count,
+      }),
+      confirmLabel: this.t('deleteSession.confirm'),
       danger: true,
     });
     if (!ok || this.busy) return;
@@ -489,10 +1028,10 @@ class ButlerView extends ItemView {
     setIcon(icon, busy ? 'square' : 'arrow-up');
     this.sendBtn.createSpan({
       cls: 'ai-butler-sendbtn-label',
-      text: busy ? '停止' : '发送',
+      text: busy ? this.t('send.busy') : this.t('send.label'),
     });
     this.sendBtn.classList.toggle('is-busy', busy);
-    this.sendBtn.setAttr('aria-label', busy ? '停止生成' : '发送');
+    this.sendBtn.setAttr('aria-label', busy ? this.t('send.stopAria') : this.t('send.aria'));
     this.sendBtn.onclick = busy ? () => this.plugin.stopStream() : () => this.onSend();
   }
 
@@ -515,10 +1054,20 @@ class ButlerView extends ItemView {
 
   updateBadge(meta) {
     if (!this.badgeEl || !meta) return;
-    this.badgeEl.setText(`${meta.textItems} 文本 · ${meta.canvases} 画布 · ${meta.binaryItems} 其他`);
+    this.badgeEl.setText(
+      this.t('badge.meta', {
+        text: meta.textItems,
+        canvases: meta.canvases,
+        other: meta.binaryItems,
+      })
+    );
     if (this.emptyDescEl) {
       this.emptyDescEl.setText(
-        `我能看到整个仓库：${meta.textItems} 个文本、${meta.canvases} 张画布、${meta.binaryItems} 个其他文件。需要内容时我会自己查。`
+        this.t('empty.desc', {
+          text: meta.textItems,
+          canvases: meta.canvases,
+          other: meta.binaryItems,
+        })
       );
     }
   }
@@ -532,13 +1081,17 @@ class ButlerView extends ItemView {
       const empty = this.messagesEl.createDiv({ cls: 'ai-butler-empty' });
       const ic = empty.createDiv({ cls: 'ai-butler-empty-icon' });
       setIcon(ic, 'sparkles');
-      empty.createDiv({ cls: 'ai-butler-empty-title', text: '今天想弄懂什么？' });
+      empty.createDiv({ cls: 'ai-butler-empty-title', text: this.t('empty.title') });
       this.emptyDescEl = empty.createDiv({ cls: 'ai-butler-empty-text' });
       const meta = this.plugin.snapshot && this.plugin.snapshot.meta;
       this.emptyDescEl.setText(
         meta
-          ? `我能看到整个仓库：${meta.textItems} 个文本、${meta.canvases} 张画布、${meta.binaryItems} 个其他文件。需要内容时我会自己查。`
-          : '我能看到整个仓库：笔记、画布和文件索引。需要内容时我会自己查。'
+          ? this.t('empty.desc', {
+              text: meta.textItems,
+              canvases: meta.canvases,
+              other: meta.binaryItems,
+            })
+          : this.t('empty.descNoMeta')
       );
       const chips = empty.createDiv({ cls: 'ai-butler-empty-chips' });
       const addSuggestion = (label) => {
@@ -546,9 +1099,9 @@ class ButlerView extends ItemView {
         b.type = 'button';
         b.onclick = () => this.sendText(label);
       };
-      addSuggestion('这个仓库讲了什么？');
-      addSuggestion('总结当前画布');
-      addSuggestion('我最近在学什么？');
+      addSuggestion(this.t('suggest.about'));
+      addSuggestion(this.t('suggest.canvas'));
+      addSuggestion(this.t('suggest.recent'));
       return;
     }
     for (let i = 0; i < msgs.length; i++) this.renderMessage(msgs[i], i);
@@ -575,14 +1128,18 @@ class ButlerView extends ItemView {
         b.createSpan({ text: label });
         b.onclick = fn;
       };
-      addAction('copy', '复制', async () => {
+      addAction('copy', this.t('action.copy'), async () => {
         const ok = await copyText(msg.content || '');
-        new Notice(ok ? '已复制' : '复制失败，请长按回答手动复制。');
+        new Notice(ok ? this.t('notice.copied') : this.t('notice.copyFailed'));
       });
-      addAction('layout-dashboard', '放到画布', () => this.plugin.putOnCanvas(msg.content || ''));
-      addAction('file-plus', '存为笔记', () => this.plugin.saveAsNote(msg.content || ''));
-      addAction('refresh-cw', '重新生成', () => this.regenerateMessage(index));
-      addAction('trash-2', '删除', () => this.deleteMessage(index));
+      addAction('layout-dashboard', this.t('action.putCanvas'), () =>
+        this.plugin.putOnCanvas(msg.content || '')
+      );
+      addAction('file-plus', this.t('action.saveNote'), () =>
+        this.plugin.saveAsNote(msg.content || '')
+      );
+      addAction('refresh-cw', this.t('action.regenerate'), () => this.regenerateMessage(index));
+      addAction('trash-2', this.t('action.delete'), () => this.deleteMessage(index));
     } else {
       wrap.setText(msg.content);
       const actions = wrap.createDiv({ cls: 'ai-butler-actions ai-butler-user-actions' });
@@ -594,14 +1151,14 @@ class ButlerView extends ItemView {
         b.createSpan({ text: label });
         b.onclick = fn;
       };
-      addAction('refresh-cw', '重新生成', () => this.regenerateMessage(index));
-      addAction('trash-2', '删除', () => this.deleteMessage(index));
+      addAction('refresh-cw', this.t('action.regenerate'), () => this.regenerateMessage(index));
+      addAction('trash-2', this.t('action.delete'), () => this.deleteMessage(index));
     }
   }
 
   regenerateMessage(index) {
     if (this.busy) {
-      new Notice('正在生成中，先停止再试。');
+      new Notice(this.t('notice.busy'));
       return;
     }
     const msgs = this.plugin.messages;
@@ -618,7 +1175,7 @@ class ButlerView extends ItemView {
       }
     }
     if (ui < 0) {
-      new Notice('找不到对应的用户问题。');
+      new Notice(this.t('notice.noUserMessage'));
       return;
     }
     const text = msgs[ui].content;
@@ -630,20 +1187,21 @@ class ButlerView extends ItemView {
 
   async deleteMessage(index) {
     if (this.busy) {
-      new Notice('正在生成中，先停止再试。');
+      new Notice(this.t('notice.busy'));
       return;
     }
     const msgs = this.plugin.messages;
     const msg = msgs[index];
     if (!msg) return;
     const ok = await confirmDialog(this.app, {
+      lang: this.plugin.lang,
       icon: 'trash-2',
-      title: '删除这条消息？',
+      title: this.t('deleteMessage.title'),
       message:
         msg.role === 'user'
-          ? '这条提问和它后面的回答会一起删除，且无法恢复。'
-          : '这条回答会被删除，且无法恢复。',
-      confirmLabel: '删除消息',
+          ? this.t('deleteMessage.userMessage')
+          : this.t('deleteMessage.assistantMessage'),
+      confirmLabel: this.t('deleteMessage.confirm'),
       danger: true,
     });
     if (!ok || this.busy) return;
@@ -656,7 +1214,7 @@ class ButlerView extends ItemView {
     liveMsgs.splice(index, end - index);
     await this.plugin.saveAll();
     this.renderMessages();
-    new Notice('已删除');
+    new Notice(this.t('notice.deleted'));
   }
 
   async sendText(text) {
@@ -667,8 +1225,8 @@ class ButlerView extends ItemView {
     this.setStatus('');
 
     const session = plugin.currentSession();
-    if (!session.title || session.title === '新会话') {
-      session.title = text.replace(/\s+/g, ' ').slice(0, 24) || '新会话';
+    if (!session.title) {
+      session.title = text.replace(/\s+/g, ' ').slice(0, 24) || this.t('default.title');
     }
     plugin.touchSession(session);
     plugin.messages.push({ role: 'user', content: text });
@@ -684,12 +1242,12 @@ class ButlerView extends ItemView {
     } catch (e) {
       plugin.streaming = false;
       this.setBusy(false);
-      this.setStatus('目录索引生成失败：' + e.message);
+      this.setStatus(this.t('status.indexError', { msg: e.message }));
       return;
     }
 
     const active = this.app.workspace.getActiveFile();
-    const activeLine = active ? `\n\n当前活动文件：${active.path}` : '';
+    const activeLine = active ? this.t('prompt.activeFile', { path: active.path }) : '';
     const system = plugin.buildSystemPrompt(indexData.text, activeLine);
     const payload = [
       { role: 'system', content: system },
@@ -703,15 +1261,15 @@ class ButlerView extends ItemView {
       onDelta: (d) => {
         assistant.content += d;
         if (this.streamBody) this.streamBody.setText(assistant.content);
-        this.setStatus('生成中…');
+        this.setStatus(this.t('status.generating'));
         this.scrollToBottom();
       },
       onReasoning: () => {
-        if (!assistant.content) this.setStatus('思考中…');
+        if (!assistant.content) this.setStatus(this.t('status.thinking'));
       },
       onTool: (name, args) => {
         const shortArgs = String(args || '').slice(0, 120);
-        this.setStatus(`调用工具：${name} ${shortArgs}`);
+        this.setStatus(this.t('status.tool', { name, args: shortArgs }));
       },
       onDone: async (aborted) => {
         plugin.streaming = false;
@@ -719,10 +1277,10 @@ class ButlerView extends ItemView {
         this.setBusy(false);
         if (!assistant.content) {
           this.removeStreamPlaceholder();
-          if (!aborted) this.setStatus('模型没有返回内容');
+          if (!aborted) this.setStatus(this.t('status.noContent'));
           return;
         }
-        if (aborted) assistant.content += '\n\n（已停止）';
+        if (aborted) assistant.content += this.t('status.stoppedSuffix');
         plugin.messages.push(assistant);
         plugin.touchSession(plugin.currentSession());
         await plugin.saveAll();
@@ -736,8 +1294,8 @@ class ButlerView extends ItemView {
         this.setBusy(false);
         this.removeStreamPlaceholder();
         const msg = err && err.message ? err.message : String(err);
-        this.setStatus('请求失败：' + msg);
-        new Notice('AI Butler请求失败：' + msg);
+        this.setStatus(this.t('status.requestFailed', { msg }));
+        new Notice(this.t('notice.requestFailed', { msg }));
       },
     });
   }
@@ -769,7 +1327,7 @@ class ButlerView extends ItemView {
 
   explainSelection() {
     if (this.busy) {
-      new Notice('正在生成中，先停止再试。');
+      new Notice(this.t('notice.busy'));
       return;
     }
     const plugin = this.plugin;
@@ -784,61 +1342,66 @@ class ButlerView extends ItemView {
     const source = live && live.items.length ? live : canUseCached ? cached : null;
     const items = source ? source.items : [];
     if (!items.length) {
-      new Notice('请先切到一个画布标签页，选中一张卡后再回来点。');
+      new Notice(this.t('notice.selectCanvasCard'));
       return;
     }
     if (items.length !== 1) {
-      new Notice('请在画布上只选中一张卡。');
+      new Notice(this.t('notice.selectOneCard'));
       return;
     }
     const item = items[0];
-    const content = nodeDataText(item.data);
+    const content = nodeDataText(item.data, plugin.lang);
     const cardPath = (source && source.path) || path;
-    const label = cardPath ? `画布「${cardPath}」里的卡片` : '这张卡片';
+    const label = cardPath
+      ? this.t('prompt.cardInCanvas', { path: cardPath })
+      : this.t('prompt.thisCard');
     this.sendText(
-      `请解释${label}（节点 ${item.id || '?'}），并说明它在整张画布里的位置和作用：\n\n` +
-        (content || '[空白卡片]')
+      this.t('prompt.explain', {
+        label,
+        id: item.id || '?',
+        content: content || this.t('prompt.blankCard'),
+      })
     );
   }
 
   summarizeCanvas() {
     if (this.busy) {
-      new Notice('正在生成中，先停止再试。');
+      new Notice(this.t('notice.busy'));
       return;
     }
     const path = this.plugin.resolveCanvasPath('');
     if (!path) {
-      new Notice('请先打开一个画布标签页。');
+      new Notice(this.t('notice.openCanvasFirst'));
       return;
     }
-    this.sendText(
-      `请总结当前画布「${path}」的全部节点与连线：主线是什么、有哪些支线、哪里还没展开？`
-    );
+    this.sendText(this.t('prompt.summarize', { path }));
   }
 
   async clearChat() {
     if (this.busy) {
-      new Notice('正在生成中，先停止再试。');
+      new Notice(this.t('notice.busy'));
       return;
     }
     const session = this.plugin.currentSession();
     const count = Array.isArray(session.messages) ? session.messages.length : 0;
-    if (!count && (!session.title || session.title === '新会话')) {
-      new Notice('当前会话已经是空的。');
+    if (!count && !session.title) {
+      new Notice(this.t('clear.empty'));
       return;
     }
+    const title = session.title || this.t('default.title');
     const ok = await confirmDialog(this.app, {
+      lang: this.plugin.lang,
       icon: 'eraser',
-      title: '清空当前会话？',
+      title: this.t('clear.title'),
       message: count
-        ? `「${session.title || '新会话'}」里的 ${count} 条消息会被清空，标题会重置为“新会话”。此操作无法撤销。`
-        : '当前会话的标题会重置为“新会话”。此操作无法撤销。',
-      confirmLabel: '清空会话',
+        ? this.t(count === 1 ? 'clear.messageOne' : 'clear.message', { title, count })
+        : this.t('clear.messageNoCount'),
+      confirmLabel: this.t('clear.confirm'),
       danger: true,
     });
     if (!ok || this.busy) return;
     session.messages = [];
-    session.title = '新会话';
+    session.title = '';
     session.updatedAt = Date.now();
     this.plugin.sessionId = uuid();
     await this.plugin.saveAll();
@@ -864,28 +1427,32 @@ class ButlerConfirmModal extends Modal {
 
   onOpen() {
     const opts = this.opts;
+    const lang = opts.lang || 'en';
     this.modalEl.addClass('ai-butler-confirm-modal');
-    if (this.titleEl) this.titleEl.setText('请确认');
+    if (this.titleEl) this.titleEl.setText(translate(lang, 'confirm.modalTitle'));
     const body = this.contentEl.createDiv({ cls: 'ai-butler-confirm-body' });
     const icon = body.createDiv({
       cls: 'ai-butler-confirm-icon' + (opts.danger ? ' is-danger' : ''),
     });
     setIcon(icon, opts.icon || 'info');
     const text = body.createDiv({ cls: 'ai-butler-confirm-text' });
-    text.createDiv({ cls: 'ai-butler-confirm-title', text: opts.title || '确认操作？' });
+    text.createDiv({
+      cls: 'ai-butler-confirm-title',
+      text: opts.title || translate(lang, 'confirm.defaultTitle'),
+    });
     if (opts.message) {
       text.createDiv({ cls: 'ai-butler-confirm-message', text: opts.message });
     }
     const actions = this.contentEl.createDiv({ cls: 'ai-butler-confirm-actions' });
     const cancel = actions.createEl('button', {
       cls: 'ai-butler-confirm-btn is-secondary',
-      text: opts.cancelLabel || '取消',
+      text: opts.cancelLabel || translate(lang, 'confirm.cancel'),
     });
     cancel.type = 'button';
     cancel.onclick = () => this.finish(false);
     const confirm = actions.createEl('button', {
       cls: 'ai-butler-confirm-btn ' + (opts.danger ? 'is-danger' : 'is-primary'),
-      text: opts.confirmLabel || '确定',
+      text: opts.confirmLabel || translate(lang, 'confirm.ok'),
     });
     confirm.type = 'button';
     confirm.onclick = () => this.finish(true);
@@ -923,9 +1490,14 @@ class ButlerSettingsModal extends Modal {
   }
 
   onOpen() {
-    this.modalEl.addClass('ai-butler-settings-modal');
-    if (this.titleEl) this.titleEl.setText('AI Butler 设置');
-    renderButlerSettings(this.contentEl, this.plugin);
+    const redraw = () => {
+      const top = this.contentEl.scrollTop;
+      this.modalEl.addClass('ai-butler-settings-modal');
+      if (this.titleEl) this.titleEl.setText(this.plugin.t('settings.title'));
+      renderButlerSettings(this.contentEl, this.plugin, redraw);
+      this.contentEl.scrollTop = top;
+    };
+    redraw();
   }
 
   onClose() {
@@ -933,63 +1505,83 @@ class ButlerSettingsModal extends Modal {
   }
 }
 
-function renderButlerSettings(containerEl, plugin) {
+function renderButlerSettings(containerEl, plugin, redraw) {
+  const t = (key, vars) => plugin.t(key, vars);
   containerEl.empty();
 
-  new Setting(containerEl).setName('连接').setHeading();
+  new Setting(containerEl).setName(t('settings.general')).setHeading();
+
+  new Setting(containerEl)
+    .setName(t('settings.language'))
+    .setDesc(t('settings.languageDesc'))
+    .addDropdown((d) => {
+      d.addOption('auto', t('settings.languageAuto'));
+      d.addOption('zh', t('settings.languageZh'));
+      d.addOption('en', t('settings.languageEn'));
+      d.setValue(plugin.settings.language || 'auto');
+      d.onChange(async (v) => {
+        plugin.settings.language = v === 'zh' || v === 'en' ? v : 'auto';
+        plugin.applyLanguage();
+        await plugin.saveAll();
+        plugin.refreshLanguageUI();
+        if (redraw) redraw();
+      });
+    });
+
+  new Setting(containerEl).setName(t('settings.connection')).setHeading();
 
   new Setting(containerEl)
     .setName('Base URL')
-    .setDesc('OpenAI 兼容的地址，例如 OpenCode Go：https://opencode.ai/zen/go/v1')
-    .addText((t) =>
-      t.setValue(plugin.settings.baseUrl).onChange(async (v) => {
+    .setDesc(t('settings.baseUrlDesc'))
+    .addText((ta) =>
+      ta.setValue(plugin.settings.baseUrl).onChange(async (v) => {
         plugin.settings.baseUrl = v.trim();
         await plugin.saveAll();
       })
     );
 
-  new Setting(containerEl).setName('API Key').addText((t) => {
-    t.inputEl.type = 'password';
-    t.setValue(plugin.settings.apiKey).onChange(async (v) => {
+  new Setting(containerEl).setName('API Key').addText((ta) => {
+    ta.inputEl.type = 'password';
+    ta.setValue(plugin.settings.apiKey).onChange(async (v) => {
       plugin.settings.apiKey = v.trim();
       await plugin.saveAll();
     });
   });
 
-  new Setting(containerEl).setName('模型').addText((t) =>
-    t.setValue(plugin.settings.model).onChange(async (v) => {
+  new Setting(containerEl).setName(t('settings.model')).addText((ta) =>
+    ta.setValue(plugin.settings.model).onChange(async (v) => {
       plugin.settings.model = v.trim();
       await plugin.saveAll();
     })
   );
 
-  new Setting(containerEl).setName('语义检索（Embeddings）').setHeading();
+  new Setting(containerEl).setName(t('settings.embeddings')).setHeading();
 
   new Setting(containerEl)
     .setName('Embedding Base URL')
-    .setDesc('例如 OpenCode Go：https://opencode.ai/inference/go/openai/v1')
-    .addText((t) =>
-      t.setValue(plugin.settings.embeddingBaseUrl).onChange(async (v) => {
+    .setDesc(t('settings.embeddingBaseUrlDesc'))
+    .addText((ta) =>
+      ta.setValue(plugin.settings.embeddingBaseUrl).onChange(async (v) => {
         plugin.settings.embeddingBaseUrl = v.trim();
         await plugin.saveAll();
       })
     );
 
   new Setting(containerEl)
-    .setName('Embedding 模型')
-    .setDesc('当前可用：qwen3-embedding-8b；text-embedding-3-small 在部分区域不可用')
-    .addText((t) =>
-      t.setValue(plugin.settings.embeddingModel).onChange(async (v) => {
+    .setName(t('settings.embeddingModel'))
+    .setDesc(t('settings.embeddingModelDesc'))
+    .addText((ta) =>
+      ta.setValue(plugin.settings.embeddingModel).onChange(async (v) => {
         plugin.settings.embeddingModel = v.trim();
         await plugin.saveAll();
       })
     );
 
   new Setting(containerEl)
-    .setName('Embedding 维度')
-    .setDesc('默认 1024；改成 512 可以省一半缓存空间')
-    .addText((t) =>
-      t.setValue(String(plugin.settings.embeddingDimensions)).onChange(async (v) => {
+    .setName(t('settings.embeddingDims'))
+    .setDesc(t('settings.embeddingDimsDesc'))
+    .addText((ta) =>
+      ta.setValue(String(plugin.settings.embeddingDimensions)).onChange(async (v) => {
         const n = parseInt(v, 10);
         if (!Number.isNaN(n) && n > 0) {
           plugin.settings.embeddingDimensions = n;
@@ -1000,49 +1592,50 @@ function renderButlerSettings(containerEl, plugin) {
 
   new Setting(containerEl)
     .setName('Embedding API Key')
-    .setDesc('留空则使用上面的 API Key')
-    .addText((t) => {
-      t.inputEl.type = 'password';
-      t.setValue(plugin.settings.embeddingApiKey).onChange(async (v) => {
+    .setDesc(t('settings.embeddingKeyDesc'))
+    .addText((ta) => {
+      ta.inputEl.type = 'password';
+      ta.setValue(plugin.settings.embeddingApiKey).onChange(async (v) => {
         plugin.settings.embeddingApiKey = v.trim();
         await plugin.saveAll();
       });
     });
 
   new Setting(containerEl)
-    .setName('清空语义索引')
-    .setDesc('下次检索时会重新计算全部向量')
-    .addButton((b) => b.setButtonText('清空').onClick(() => plugin.clearEmbeddingCache()));
+    .setName(t('settings.clearEmbeddings'))
+    .setDesc(t('settings.clearEmbeddingsDesc'))
+    .addButton((b) => b.setButtonText(t('settings.clear')).onClick(() => plugin.clearEmbeddingCache()));
 
-  new Setting(containerEl).setName('行为').setHeading();
+  new Setting(containerEl).setName(t('settings.behavior')).setHeading();
 
   new Setting(containerEl)
-    .setName('角色提示词')
-    .setDesc('每次请求都会把仓库目录索引附在这段话后面。')
-    .addTextArea((t) => {
-      t.setValue(plugin.settings.systemPrompt).onChange(async (v) => {
-        plugin.settings.systemPrompt = v;
+    .setName(t('settings.systemPrompt'))
+    .setDesc(t('settings.systemPromptDesc'))
+    .addTextArea((ta) => {
+      ta.setValue(plugin.getSystemPrompt());
+      ta.onChange(async (v) => {
+        plugin.settings.systemPrompt = isBuiltinSystemPrompt(v) ? '' : v;
         await plugin.saveAll();
       });
-      t.inputEl.rows = 6;
-      t.inputEl.addClass('ai-butler-settings-textarea');
+      ta.inputEl.rows = 10;
+      ta.inputEl.addClass('ai-butler-settings-textarea');
     });
 
   new Setting(containerEl)
-    .setName('允许写操作')
-    .setDesc('允许模型调用 create_card / update_card / connect_nodes / write_note')
-    .addToggle((t) =>
-      t.setValue(plugin.settings.allowWrites !== false).onChange(async (v) => {
+    .setName(t('settings.allowWrites'))
+    .setDesc(t('settings.allowWritesDesc'))
+    .addToggle((ta) =>
+      ta.setValue(plugin.settings.allowWrites !== false).onChange(async (v) => {
         plugin.settings.allowWrites = v;
         await plugin.saveAll();
       })
     );
 
   new Setting(containerEl)
-    .setName('工具调用轮数上限')
-    .setDesc('一轮提问里模型最多连续调用多少次工具，默认 50；用完会自动强制它直接回答。')
-    .addText((t) =>
-      t.setValue(String(plugin.settings.maxToolRounds)).onChange(async (v) => {
+    .setName(t('settings.maxToolRounds'))
+    .setDesc(t('settings.maxToolRoundsDesc'))
+    .addText((ta) =>
+      ta.setValue(String(plugin.settings.maxToolRounds)).onChange(async (v) => {
         const n = parseInt(v, 10);
         if (!Number.isNaN(n) && n > 0) {
           plugin.settings.maxToolRounds = n;
@@ -1052,10 +1645,10 @@ function renderButlerSettings(containerEl, plugin) {
     );
 
   new Setting(containerEl)
-    .setName('单次工具结果字符上限')
-    .setDesc('一次工具调用返回给模型的最大字符数，默认 8000。')
-    .addText((t) =>
-      t.setValue(String(plugin.settings.maxToolResultChars)).onChange(async (v) => {
+    .setName(t('settings.maxToolResult'))
+    .setDesc(t('settings.maxToolResultDesc'))
+    .addText((ta) =>
+      ta.setValue(String(plugin.settings.maxToolResultChars)).onChange(async (v) => {
         const n = parseInt(v, 10);
         if (!Number.isNaN(n) && n > 200) {
           plugin.settings.maxToolResultChars = n;
@@ -1065,10 +1658,10 @@ function renderButlerSettings(containerEl, plugin) {
     );
 
   new Setting(containerEl)
-    .setName('历史消息条数')
-    .setDesc('每次请求带上最近多少条对话。')
-    .addText((t) =>
-      t.setValue(String(plugin.settings.maxHistory)).onChange(async (v) => {
+    .setName(t('settings.maxHistory'))
+    .setDesc(t('settings.maxHistoryDesc'))
+    .addText((ta) =>
+      ta.setValue(String(plugin.settings.maxHistory)).onChange(async (v) => {
         const n = parseInt(v, 10);
         if (!Number.isNaN(n) && n > 0) {
           plugin.settings.maxHistory = n;
@@ -1078,17 +1671,19 @@ function renderButlerSettings(containerEl, plugin) {
     );
 
   new Setting(containerEl)
-    .setName('启动时打开侧边栏')
-    .addToggle((t) =>
-      t.setValue(!!plugin.settings.openOnStartup).onChange(async (v) => {
+    .setName(t('settings.openOnStartup'))
+    .addToggle((ta) =>
+      ta.setValue(!!plugin.settings.openOnStartup).onChange(async (v) => {
         plugin.settings.openOnStartup = v;
         await plugin.saveAll();
       })
     );
 
   new Setting(containerEl)
-    .setName('立即刷新目录索引')
-    .addButton((b) => b.setButtonText('刷新').onClick(() => plugin.refreshIndex(false)));
+    .setName(t('settings.refreshIndex'))
+    .addButton((b) =>
+      b.setButtonText(t('settings.refresh')).onClick(() => plugin.refreshIndex(false))
+    );
 }
 
 class ButlerSettingTab extends PluginSettingTab {
@@ -1098,7 +1693,7 @@ class ButlerSettingTab extends PluginSettingTab {
   }
 
   display() {
-    renderButlerSettings(this.containerEl, this.plugin);
+    renderButlerSettings(this.containerEl, this.plugin, () => this.display());
   }
 }
 
@@ -1106,19 +1701,31 @@ class AiButlerPlugin extends Plugin {
   async onload() {
     const data = (await this.loadData()) || {};
     this.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
+    if (isBuiltinSystemPrompt(this.settings.systemPrompt)) {
+      this.settings.systemPrompt = '';
+    }
+    if (!['auto', 'zh', 'en'].includes(this.settings.language)) {
+      this.settings.language = 'auto';
+    }
+    this.lang = resolvePluginLanguage(this.settings.language);
     this.sessions = Array.isArray(data.sessions) ? data.sessions : [];
     if (!this.sessions.length && Array.isArray(data.messages) && data.messages.length) {
       this.sessions = [
         {
           id: 'ses-' + randomHex(6),
-          title: '默认会话',
+          title: '',
           createdAt: Date.now(),
           updatedAt: Date.now(),
           messages: data.messages,
         },
       ];
     }
-    if (!this.sessions.length) this.sessions = [this.makeSession('新会话')];
+    for (const s of this.sessions) {
+      if (!s.title || s.title === '新会话' || s.title === 'New chat' || s.title === '默认会话') {
+        s.title = '';
+      }
+    }
+    if (!this.sessions.length) this.sessions = [this.makeSession('')];
     this.activeSessionId =
       data.activeSessionId && this.sessions.some((s) => s.id === data.activeSessionId)
         ? data.activeSessionId
@@ -1141,14 +1748,14 @@ class AiButlerPlugin extends Plugin {
     this.addSettingTab(new ButlerSettingTab(this.app, this));
 
     this.addRibbonIcon('bot', 'AI Butler', () => this.activateView());
-    this.addCommand({
+    this.openCommand = this.addCommand({
       id: 'open-butler',
-      name: '打开 AI Butler',
+      name: this.t('cmd.open'),
       callback: () => this.activateView(),
     });
-    this.addCommand({
+    this.refreshIndexCommand = this.addCommand({
       id: 'refresh-index',
-      name: '刷新 AI Butler目录索引',
+      name: this.t('cmd.refreshIndex'),
       callback: () => this.refreshIndex(false),
     });
 
@@ -1209,6 +1816,42 @@ class AiButlerPlugin extends Plugin {
     this.stopStream();
   }
 
+  t(key, vars) {
+    return translate(this.lang, key, vars);
+  }
+
+  getDefaultSystemPrompt() {
+    return this.lang === 'zh' ? DEFAULT_SYSTEM_ZH : DEFAULT_SYSTEM_EN;
+  }
+
+  getSystemPrompt() {
+    const custom = (this.settings.systemPrompt || '').trim();
+    return custom || this.getDefaultSystemPrompt();
+  }
+
+  applyLanguage() {
+    this.lang = resolvePluginLanguage(this.settings.language);
+    this.updateCommandNames();
+  }
+
+  updateCommandNames() {
+    try {
+      if (this.openCommand) this.openCommand.name = this.t('cmd.open');
+      if (this.refreshIndexCommand) this.refreshIndexCommand.name = this.t('cmd.refreshIndex');
+    } catch (e) {}
+  }
+
+  refreshLanguageUI() {
+    const view = this.getView();
+    if (!view || this.streaming) return;
+    const draft = view.inputEl ? view.inputEl.value : '';
+    view.renderShell();
+    if (draft && view.inputEl) view.inputEl.value = draft;
+    view.renderMessages();
+    view.updateBadge(this.snapshot ? this.snapshot.meta : null);
+    view.setStatus('');
+  }
+
   async saveAll() {
     await this.saveData({
       settings: this.settings,
@@ -1232,7 +1875,7 @@ class AiButlerPlugin extends Plugin {
     const now = Date.now();
     return {
       id: 'ses-' + randomHex(6),
-      title: title || '新会话',
+      title: title || '',
       createdAt: now,
       updatedAt: now,
       messages: [],
@@ -1241,7 +1884,7 @@ class AiButlerPlugin extends Plugin {
 
   currentSession() {
     if (!Array.isArray(this.sessions) || !this.sessions.length) {
-      this.sessions = [this.makeSession('新会话')];
+      this.sessions = [this.makeSession('')];
       this.activeSessionId = this.sessions[0].id;
     }
     let s = this.sessions.find((x) => x.id === this.activeSessionId);
@@ -1262,7 +1905,7 @@ class AiButlerPlugin extends Plugin {
   }
 
   createSession(title) {
-    const s = this.makeSession(title || '新会话');
+    const s = this.makeSession(title || '');
     this.sessions.push(s);
     this.activeSessionId = s.id;
     return s;
@@ -1271,7 +1914,7 @@ class AiButlerPlugin extends Plugin {
   deleteSession(id) {
     this.sessions = this.sessions.filter((s) => s.id !== id);
     if (!this.sessions.length) {
-      const s = this.makeSession('新会话');
+      const s = this.makeSession('');
       this.sessions.push(s);
       this.activeSessionId = s.id;
     } else if (this.activeSessionId === id) {
@@ -1284,7 +1927,7 @@ class AiButlerPlugin extends Plugin {
   }
 
   buildSystemPrompt(indexText, activeLine) {
-    const parts = [this.settings.systemPrompt || ''];
+    const parts = [this.getSystemPrompt()];
     if (indexText) parts.push(indexText);
     if (activeLine) parts.push(activeLine);
     return parts.join('\n\n');
@@ -1340,18 +1983,20 @@ class AiButlerPlugin extends Plugin {
     }
 
     const lines = [];
-    lines.push('# 仓库目录索引');
+    lines.push(this.t('index.title'));
     lines.push(
-      `共有 ${files.length} 个文件：文本/画布 ${textItems.length} 个，非文本 ${binaryItems.length} 个。`
+      this.t('index.summary', {
+        files: files.length,
+        text: textItems.length,
+        other: binaryItems.length,
+      })
     );
-    lines.push(
-      '这里只有目录；需要内容时调用工具：search_vault（关键词+语义搜索）、read_file（读文本）、read_canvas（读画布）、list_files（列文件）、get_active_context（当前选中的画布卡片）。'
-    );
+    lines.push(this.t('index.guide'));
     lines.push('');
-    lines.push('## 文本与画布');
+    lines.push(this.t('index.textHeading'));
     for (const f of textItems) lines.push(`- ${f.path} (${sizeLabel(f.stat.size)})`);
     lines.push('');
-    lines.push('## 非文本（按目录和类型汇总）');
+    lines.push(this.t('index.otherHeading'));
     const groups = new Map();
     for (const f of binaryItems) {
       const parts = f.path.split('/');
@@ -1361,7 +2006,7 @@ class AiButlerPlugin extends Plugin {
       groups.set(key, (groups.get(key) || 0) + 1);
     }
     const groupRows = [...groups.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20);
-    for (const [k, v] of groupRows) lines.push(`- ${k}: ${v} 个`);
+    for (const [k, v] of groupRows) lines.push(this.t('index.groupCount', { key: k, count: v }));
     lines.push('');
 
     const text = lines.join('\n');
@@ -1382,7 +2027,7 @@ class AiButlerPlugin extends Plugin {
     try {
       snap = await this.buildIndex();
     } catch (e) {
-      if (!silent) new Notice('刷新目录索引失败：' + e.message);
+      if (!silent) new Notice(this.t('notice.indexRefreshFailed', { msg: e.message }));
       return;
     }
     this.snapshot = snap;
@@ -1396,7 +2041,11 @@ class AiButlerPlugin extends Plugin {
     } catch (e) {}
     if (!silent) {
       new Notice(
-        `AI Butler目录：${snap.meta.textItems} 文本 · ${snap.meta.canvases} 画布 · ${snap.meta.binaryItems} 其他`
+        this.t('notice.indexRefreshed', {
+          text: snap.meta.textItems,
+          canvases: snap.meta.canvases,
+          other: snap.meta.binaryItems,
+        })
       );
     }
   }
@@ -1441,7 +2090,7 @@ class AiButlerPlugin extends Plugin {
     } catch (e) {}
     this.embeddings = null;
     this.embeddingNoticeShown = false;
-    new Notice('语义索引已清空，下次检索会重建。');
+    new Notice(this.t('notice.embeddingsCleared'));
   }
 
   async buildChunks() {
@@ -1466,7 +2115,7 @@ class AiButlerPlugin extends Plugin {
           continue;
         }
         for (const n of data.nodes || []) {
-          const text = n.text ? stripImages(String(n.text)) : '';
+          const text = n.text ? stripImages(String(n.text), this.lang) : '';
           if (!text.trim()) continue;
           for (const piece of chunkText(text, size, overlap)) {
             const t = piece.trim();
@@ -1486,7 +2135,7 @@ class AiButlerPlugin extends Plugin {
         } catch (e) {
           continue;
         }
-        const text = stripImages(raw);
+        const text = stripImages(raw, this.lang);
         for (const piece of chunkText(text, size, overlap)) {
           const t = piece.trim();
           if (!t) continue;
@@ -1526,7 +2175,9 @@ class AiButlerPlugin extends Plugin {
         throw: false,
       });
     } catch (e) {
-      throw new Error('Embedding 请求失败：' + (e && e.message ? e.message : String(e)));
+      throw new Error(
+        this.t('embedding.requestFailed', { msg: e && e.message ? e.message : String(e) })
+      );
     }
     if (res.status >= 400) {
       let msg = res.text || '';
@@ -1540,10 +2191,10 @@ class AiButlerPlugin extends Plugin {
     try {
       j = res.json || JSON.parse(res.text || '{}');
     } catch (e) {
-      throw new Error('Embedding 返回非 JSON');
+      throw new Error(this.t('embedding.notJson'));
     }
     const data = j.data || [];
-    if (!data.length) throw new Error('Embedding 返回为空');
+    if (!data.length) throw new Error(this.t('embedding.empty'));
     data.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
     return data.map((d) => d.embedding);
   }
@@ -1562,7 +2213,7 @@ class AiButlerPlugin extends Plugin {
     if (missing.length) {
       if (!this.embeddingNoticeShown) {
         this.embeddingNoticeShown = true;
-        new Notice(`首次语义检索：正在建立索引（${missing.length} 块）…`);
+        new Notice(this.t('notice.embeddingFirst', { count: missing.length }));
       }
       const batchSize = 48;
       for (let i = 0; i < missing.length; i += batchSize) {
@@ -1627,13 +2278,13 @@ class AiButlerPlugin extends Plugin {
         type: 'function',
         function: {
           name: 'list_files',
-          description: '列出仓库文件，可按目录前缀和扩展名过滤。',
+          description: this.t('tool.listFiles.desc'),
           parameters: {
             type: 'object',
             properties: {
-              folder: { type: 'string', description: '目录前缀，例如 笔记/STM32' },
-              ext: { type: 'string', description: '扩展名，例如 md 或 canvas' },
-              limit: { type: 'integer', description: '最多返回多少个，默认 120' },
+              folder: { type: 'string', description: this.t('tool.listFiles.folder') },
+              ext: { type: 'string', description: this.t('tool.listFiles.ext') },
+              limit: { type: 'integer', description: this.t('tool.listFiles.limit') },
             },
             required: [],
           },
@@ -1643,14 +2294,17 @@ class AiButlerPlugin extends Plugin {
         type: 'function',
         function: {
           name: 'search_vault',
-          description:
-            '搜索仓库文本和画布节点文字。mode 可选 hybrid（默认，关键词+语义）、keyword、semantic；画布结果会标出 [node id]。',
+          description: this.t('tool.search.desc'),
           parameters: {
             type: 'object',
             properties: {
-              query: { type: 'string', description: '搜索词或问题' },
-              mode: { type: 'string', enum: ['hybrid', 'keyword', 'semantic'] },
-              limit: { type: 'integer', description: '返回条数，默认 5' },
+              query: { type: 'string', description: this.t('tool.search.query') },
+              mode: {
+                type: 'string',
+                enum: ['hybrid', 'keyword', 'semantic'],
+                description: this.t('tool.search.mode'),
+              },
+              limit: { type: 'integer', description: this.t('tool.search.limit') },
             },
             required: ['query'],
           },
@@ -1660,13 +2314,13 @@ class AiButlerPlugin extends Plugin {
         type: 'function',
         function: {
           name: 'read_file',
-          description: '读取文本文件内容，可用 offset / max_chars 分块。画布请用 read_canvas。',
+          description: this.t('tool.readFile.desc'),
           parameters: {
             type: 'object',
             properties: {
               path: { type: 'string' },
-              offset: { type: 'integer', description: '起始字符位置，默认 0' },
-              max_chars: { type: 'integer', description: '最多读取字符数，默认 8000' },
+              offset: { type: 'integer', description: this.t('tool.readFile.offset') },
+              max_chars: { type: 'integer', description: this.t('tool.readFile.maxChars') },
             },
             required: ['path'],
           },
@@ -1676,12 +2330,12 @@ class AiButlerPlugin extends Plugin {
         type: 'function',
         function: {
           name: 'read_canvas',
-          description: '读取画布结构与内容：默认返回全部节点概览和连线；传 node_id 返回该节点的完整文字。',
+          description: this.t('tool.readCanvas.desc'),
           parameters: {
             type: 'object',
             properties: {
-              path: { type: 'string', description: '画布文件路径' },
-              node_id: { type: 'string', description: '可选，只看这个节点' },
+              path: { type: 'string', description: this.t('tool.readCanvas.path') },
+              node_id: { type: 'string', description: this.t('tool.readCanvas.nodeId') },
             },
             required: ['path'],
           },
@@ -1691,7 +2345,7 @@ class AiButlerPlugin extends Plugin {
         type: 'function',
         function: {
           name: 'get_active_context',
-          description: '返回当前打开的文件路径，以及画布上选中的节点文字。',
+          description: this.t('tool.getActive.desc'),
           parameters: { type: 'object', properties: {}, required: [] },
         },
       },
@@ -1703,14 +2357,14 @@ class AiButlerPlugin extends Plugin {
           type: 'function',
           function: {
             name: 'create_card',
-            description: '在画布上新建一张文本卡片。仅在用户明确要求写入时使用。不传 canvas 则用当前画布。',
+            description: this.t('tool.createCard.desc'),
             parameters: {
               type: 'object',
               properties: {
-                canvas: { type: 'string', description: '画布路径，可选' },
-                text: { type: 'string', description: '卡片文字' },
-                parent_node_id: { type: 'string', description: '可选，把新卡放在这个节点右边并连箭头' },
-                color: { type: 'string', description: '可选颜色编号 1-6，默认 6' },
+                canvas: { type: 'string', description: this.t('tool.createCard.canvas') },
+                text: { type: 'string', description: this.t('tool.createCard.text') },
+                parent_node_id: { type: 'string', description: this.t('tool.createCard.parent') },
+                color: { type: 'string', description: this.t('tool.createCard.color') },
               },
               required: ['text'],
             },
@@ -1720,14 +2374,18 @@ class AiButlerPlugin extends Plugin {
           type: 'function',
           function: {
             name: 'update_card',
-            description: '修改画布上某张文字卡片的内容。仅在用户明确要求写入时使用。',
+            description: this.t('tool.updateCard.desc'),
             parameters: {
               type: 'object',
               properties: {
-                canvas: { type: 'string', description: '画布路径，可选（默认当前画布）' },
-                node_id: { type: 'string', description: '节点 id' },
-                text: { type: 'string', description: '新文字' },
-                mode: { type: 'string', enum: ['replace', 'append'], description: '默认 replace' },
+                canvas: { type: 'string', description: this.t('tool.updateCard.canvas') },
+                node_id: { type: 'string', description: this.t('tool.updateCard.nodeId') },
+                text: { type: 'string', description: this.t('tool.updateCard.text') },
+                mode: {
+                  type: 'string',
+                  enum: ['replace', 'append'],
+                  description: this.t('tool.updateCard.mode'),
+                },
               },
               required: ['node_id', 'text'],
             },
@@ -1737,14 +2395,14 @@ class AiButlerPlugin extends Plugin {
           type: 'function',
           function: {
             name: 'connect_nodes',
-            description: '在画布上给两个节点连一条箭头。仅在用户明确要求写入时使用。',
+            description: this.t('tool.connect.desc'),
             parameters: {
               type: 'object',
               properties: {
-                canvas: { type: 'string', description: '画布路径，可选（默认当前画布）' },
+                canvas: { type: 'string', description: this.t('tool.connect.canvas') },
                 from_node_id: { type: 'string' },
                 to_node_id: { type: 'string' },
-                label: { type: 'string', description: '可选连线标签' },
+                label: { type: 'string', description: this.t('tool.connect.label') },
               },
               required: ['from_node_id', 'to_node_id'],
             },
@@ -1754,13 +2412,17 @@ class AiButlerPlugin extends Plugin {
           type: 'function',
           function: {
             name: 'write_note',
-            description: '创建或写入 Markdown 笔记。仅在用户明确要求写入时使用。',
+            description: this.t('tool.writeNote.desc'),
             parameters: {
               type: 'object',
               properties: {
-                path: { type: 'string', description: '相对仓库的路径，例如 笔记/新笔记.md' },
+                path: { type: 'string', description: this.t('tool.writeNote.path') },
                 content: { type: 'string' },
-                mode: { type: 'string', enum: ['create', 'append', 'overwrite'], description: '默认 create' },
+                mode: {
+                  type: 'string',
+                  enum: ['create', 'append', 'overwrite'],
+                  description: this.t('tool.writeNote.mode'),
+                },
               },
               required: ['path', 'content'],
             },
@@ -1776,7 +2438,7 @@ class AiButlerPlugin extends Plugin {
     try {
       args = argsJson ? JSON.parse(argsJson) : {};
     } catch (e) {
-      return `ERROR: 参数不是合法 JSON: ${String(argsJson).slice(0, 200)}`;
+      return this.t('tool.err.badJson', { raw: String(argsJson).slice(0, 200) });
     }
     let out;
     try {
@@ -1809,7 +2471,7 @@ class AiButlerPlugin extends Plugin {
           out = await this.toolWriteNote(args);
           break;
         default:
-          out = `ERROR: 未知工具 ${name}`;
+          out = this.t('tool.err.unknown', { name });
       }
     } catch (e) {
       out = 'ERROR: ' + (e && e.message ? e.message : String(e));
@@ -1833,8 +2495,17 @@ class AiButlerPlugin extends Plugin {
       return true;
     });
     const lines = filtered.slice(0, limit).map((f) => `${f.path} (${sizeLabel(f.stat.size)})`);
-    if (filtered.length > limit) lines.push(`…还有 ${filtered.length - limit} 个未列出`);
-    return `共 ${filtered.length} 个文件${folder ? `（目录 ${folder}）` : ''}：\n` + lines.join('\n');
+    if (filtered.length > limit) {
+      lines.push(this.t('tool.list.more', { count: filtered.length - limit }));
+    }
+    const header = folder
+      ? this.t('tool.list.headerFolder', {
+          count: filtered.length,
+          folder,
+          lines: lines.join('\n'),
+        })
+      : this.t('tool.list.header', { count: filtered.length, lines: lines.join('\n') });
+    return header;
   }
 
   queryTerms(query) {
@@ -1920,7 +2591,7 @@ class AiButlerPlugin extends Plugin {
         } catch (e) {
           continue;
         }
-        const text = stripImages(raw);
+        const text = stripImages(raw, this.lang);
         const r = this.scoreText(text, terms);
         const nameHit = terms.some((t) => f.path.toLowerCase().includes(t));
         const score = r.score + (nameHit ? 3 : 0);
@@ -1941,7 +2612,7 @@ class AiButlerPlugin extends Plugin {
 
   async toolSearchVault(args) {
     const query = String(args.query || '').trim();
-    if (!query) return 'ERROR: query 不能为空';
+    if (!query) return this.t('tool.err.queryRequired');
     const limit = Math.max(1, Math.min(20, parseInt(args.limit, 10) || 5));
     const mode = ['hybrid', 'keyword', 'semantic'].includes(args.mode) ? args.mode : 'hybrid';
 
@@ -1956,7 +2627,7 @@ class AiButlerPlugin extends Plugin {
       try {
         sem = await this.semanticSearch(query, Math.max(limit * 2, 10), (done, total) => {
           const view = this.getView();
-          if (view) view.setStatus(`建立语义索引 ${done}/${total}`);
+          if (view) view.setStatus(this.t('status.indexing', { done, total }));
         });
       } catch (e) {
         semError = e.message;
@@ -2006,8 +2677,8 @@ class AiButlerPlugin extends Plugin {
     const top = scored.slice(0, limit);
 
     if (!top.length) {
-      if (semError) return `没有找到匹配（语义检索不可用：${semError}）`;
-      return '没有找到匹配。试试换关键词，或用 mode=semantic。';
+      if (semError) return this.t('tool.search.noMatchSem', { err: semError });
+      return this.t('tool.search.noMatch');
     }
 
     const lines = top.map(
@@ -2015,24 +2686,24 @@ class AiButlerPlugin extends Plugin {
         `${i + 1}. ${r.path}${r.nodeId ? ` [node ${r.nodeId}]` : ''} (kw ${r.kw.toFixed(2)} / sem ${r.sem.toFixed(2)})\n   ${r.snippet}`
     );
     if (semError) {
-      lines.push(`注意：语义检索不可用（${semError}），以上只用了关键词。`);
+      lines.push(this.t('tool.search.semUnavailable', { err: semError }));
     }
     return lines.join('\n');
   }
 
   async toolReadFile(args) {
     const file = this.findFile(args.path || '');
-    if (!file) return `ERROR: 找不到文件 ${args.path || ''}`;
+    if (!file) return this.t('tool.err.fileNotFound', { path: args.path || '' });
     const ext = file.extension.toLowerCase();
-    if (ext === 'canvas') return '这是画布文件，请用 read_canvas 读取结构与节点。';
-    if (!TEXT_EXT.has(ext)) return `ERROR: ${file.path} 不是文本文件，无法读取内容。`;
+    if (ext === 'canvas') return this.t('tool.err.useReadCanvas');
+    if (!TEXT_EXT.has(ext)) return this.t('tool.err.notText', { path: file.path });
     let text = '';
     try {
       text = await this.app.vault.cachedRead(file);
     } catch (e) {
-      return `ERROR: 读取失败 ${e.message}`;
+      return this.t('tool.err.readFailed', { msg: e.message });
     }
-    text = stripImages(text);
+    text = stripImages(text, this.lang);
     const offset = Math.max(0, parseInt(args.offset, 10) || 0);
     const cap = Math.max(
       200,
@@ -2044,53 +2715,71 @@ class AiButlerPlugin extends Plugin {
     const chunk = text.slice(offset, offset + cap);
     const more =
       offset + chunk.length < text.length
-        ? `\n\n[还有内容，offset=${offset + chunk.length}，总长 ${text.length}]`
+        ? this.t('tool.readFile.more', { offset: offset + chunk.length, total: text.length })
         : '';
-    return `文件 ${file.path}（字符 ${offset}-${offset + chunk.length} / ${text.length}）\n---\n${chunk}${more}`;
+    return this.t('tool.readFile.header', {
+      path: file.path,
+      start: offset,
+      end: offset + chunk.length,
+      total: text.length,
+      chunk,
+      more,
+    });
   }
 
   async toolReadCanvas(args) {
     const file = this.findFile(args.path || '');
-    if (!file) return `ERROR: 找不到画布 ${args.path || ''}`;
-    if (file.extension.toLowerCase() !== 'canvas') return `ERROR: ${file.path} 不是画布。`;
+    if (!file) return this.t('tool.err.canvasNotFound', { path: args.path || '' });
+    if (file.extension.toLowerCase() !== 'canvas') {
+      return this.t('tool.err.notCanvas', { path: file.path });
+    }
     let data;
     try {
       data = JSON.parse(await this.app.vault.cachedRead(file));
     } catch (e) {
-      return 'ERROR: 画布 JSON 解析失败。';
+      return this.t('tool.err.canvasJson');
     }
     const nodes = data.nodes || [];
     const edges = data.edges || [];
     const nodeId = args.node_id ? String(args.node_id) : '';
     if (nodeId) {
       const n = nodes.find((x) => x.id === nodeId);
-      if (!n) return `ERROR: 没有节点 ${nodeId}`;
-      let out = `节点 ${n.id} (${n.type || 'text'}) 位于 (${Math.round(n.x ?? 0)},${Math.round(n.y ?? 0)})`;
+      if (!n) return this.t('tool.err.nodeNotFound', { id: nodeId });
+      let out = this.t('tool.canvas.nodeHeader', {
+        id: n.id,
+        type: n.type || 'text',
+        x: Math.round(n.x ?? 0),
+        y: Math.round(n.y ?? 0),
+      });
       if (n.color) out += ` color=${n.color}`;
       if (n.chat_role) out += ` chat_role=${n.chat_role}`;
       out += '\n';
       let body = '';
-      if (n.text) body = stripImages(String(n.text));
+      if (n.text) body = stripImages(String(n.text), this.lang);
       else if (n.file) body = `file: ${n.file}${n.subpath ? '#' + n.subpath : ''}`;
       else if (n.url) body = `url: ${n.url}`;
-      else if (n.label) body = `label: ${stripImages(String(n.label))}`;
+      else if (n.label) body = `label: ${stripImages(String(n.label), this.lang)}`;
       return (out + body).slice(0, this.settings.maxToolResultChars);
     }
-    return serializeCanvasOutline(JSON.stringify({ nodes, edges }), this.settings.maxToolResultChars);
+    return serializeCanvasOutline(
+      JSON.stringify({ nodes, edges }),
+      this.settings.maxToolResultChars,
+      this.lang
+    );
   }
 
   async toolGetActiveContext() {
     const lines = [];
     const file = this.app.workspace.getActiveFile();
-    lines.push(`当前活动文件：${file ? file.path : '（无）'}`);
+    lines.push(this.t('tool.ctx.activeFile', { path: file ? file.path : this.t('tool.ctx.noFile') }));
     const activeCanvas = this.getActiveCanvasView();
     const view = activeCanvas || this.getCanvasViewForContext('');
     const path = (view && view.file && view.file.path) || this.lastCanvasPath || '';
     if (view) {
       if (!activeCanvas && path) {
-        lines.push(`最近使用的画布：${path}（当前焦点不在画布上）`);
+        lines.push(this.t('tool.ctx.recentCanvasNotFocused', { path }));
       } else if (path) {
-        lines.push(`当前画布：${path}`);
+        lines.push(this.t('tool.ctx.currentCanvas', { path }));
       }
       const live = this.snapshotCanvasSelection(view);
       const cached = this.lastCanvasSelection;
@@ -2101,16 +2790,18 @@ class AiButlerPlugin extends Plugin {
             ? cached
             : null;
       if (source && source.items.length) {
-        lines.push(`画布选中 ${source.items.length} 个节点：`);
+        lines.push(this.t('tool.ctx.selectedNodes', { count: source.items.length }));
         for (const item of source.items) {
-          const content = nodeDataText(item.data);
-          lines.push(`- [${item.id || ''}] ${(content || '[空白卡片]').slice(0, 600)}`);
+          const content = nodeDataText(item.data, this.lang);
+          lines.push(
+            `- [${item.id || ''}] ${(content || this.t('prompt.blankCard')).slice(0, 600)}`
+          );
         }
       } else {
-        lines.push('（没有选中节点）');
+        lines.push(this.t('tool.ctx.noSelection'));
       }
     } else if (this.lastCanvasPath) {
-      lines.push(`最近使用的画布：${this.lastCanvasPath}（当前未打开）`);
+      lines.push(this.t('tool.ctx.recentCanvasClosed', { path: this.lastCanvasPath }));
     }
     return lines.join('\n');
   }
@@ -2306,13 +2997,13 @@ class AiButlerPlugin extends Plugin {
     }
     const file = this.findFile(path);
     if (!file || file.extension.toLowerCase() !== 'canvas') {
-      throw new Error('找不到画布 ' + path);
+      throw new Error(this.t('tool.err.canvasNotFoundSimple', { path }));
     }
     let data;
     try {
       data = JSON.parse(await this.app.vault.read(file));
     } catch (e) {
-      throw new Error('画布 JSON 解析失败');
+      throw new Error(this.t('tool.err.canvasParseFailed'));
     }
     const res = await mutator(data);
     await this.app.vault.modify(file, JSON.stringify(data, null, '\t'));
@@ -2321,10 +3012,12 @@ class AiButlerPlugin extends Plugin {
 
   async toolCreateCard(args) {
     const text = String(args.text || '').trim();
-    if (!text) return 'ERROR: text 不能为空';
+    if (!text) return this.t('tool.err.textRequired');
     const canvasPath = this.resolveCanvasPath(args.canvas);
-    if (!canvasPath) return 'ERROR: 没有活动画布，请先打开一个画布或传 canvas 路径。';
-    if (!canvasPath.toLowerCase().endsWith('.canvas')) return `ERROR: ${canvasPath} 不是画布。`;
+    if (!canvasPath) return this.t('tool.err.noActiveCanvas');
+    if (!canvasPath.toLowerCase().endsWith('.canvas')) {
+      return this.t('tool.err.notCanvas', { path: canvasPath });
+    }
     const parentId = args.parent_node_id ? String(args.parent_node_id) : '';
     const color = args.color ? String(args.color) : '6';
     const width = 380;
@@ -2339,7 +3032,7 @@ class AiButlerPlugin extends Plugin {
       let parent = null;
       if (parentId) {
         parent = data.nodes.find((n) => n.id === parentId);
-        if (!parent) throw new Error('找不到父节点 ' + parentId);
+        if (!parent) throw new Error(this.t('tool.err.parentNotFound', { id: parentId }));
       }
       let x;
       let top;
@@ -2376,39 +3069,40 @@ class AiButlerPlugin extends Plugin {
       }
       return { id, edgeId };
     });
-    return `已在 ${canvasPath} 创建卡片 ${res.id}${res.edgeId ? '，并从 ' + parentId + ' 连了箭头' : ''}`;
+    const edgeText = res.edgeId ? this.t('tool.create.edge', { parent: parentId }) : '';
+    return this.t('tool.create.created', { canvas: canvasPath, id: res.id, edge: edgeText });
   }
 
   async toolUpdateCard(args) {
     const nodeId = String(args.node_id || '');
-    if (!nodeId) return 'ERROR: node_id 必填';
+    if (!nodeId) return this.t('tool.err.nodeIdRequired');
     const canvasPath = this.resolveCanvasPath(args.canvas);
-    if (!canvasPath) return 'ERROR: 没有活动画布，请先打开一个画布或传 canvas 路径。';
+    if (!canvasPath) return this.t('tool.err.noActiveCanvas');
     const mode = args.mode === 'append' ? 'append' : 'replace';
     const text = String(args.text ?? '');
     const res = await this.mutateCanvas(canvasPath, (data) => {
       const node = (data.nodes || []).find((n) => n.id === nodeId);
-      if (!node) throw new Error('找不到节点 ' + nodeId);
+      if (!node) throw new Error(this.t('tool.err.nodeNotFoundSimple', { id: nodeId }));
       if (mode === 'append') node.text = (node.text || '') + (node.text ? '\n' : '') + text;
       else node.text = text;
       return node.id;
     });
-    return `已更新 ${canvasPath} 的节点 ${res}（${mode}）`;
+    return this.t('tool.update.updated', { canvas: canvasPath, node: res, mode });
   }
 
   async toolConnectNodes(args) {
     const from = String(args.from_node_id || '');
     const to = String(args.to_node_id || '');
-    if (!from || !to) return 'ERROR: from_node_id 和 to_node_id 必填';
+    if (!from || !to) return this.t('tool.err.fromToRequired');
     const canvasPath = this.resolveCanvasPath(args.canvas);
-    if (!canvasPath) return 'ERROR: 没有活动画布，请先打开一个画布或传 canvas 路径。';
+    if (!canvasPath) return this.t('tool.err.noActiveCanvas');
     const res = await this.mutateCanvas(canvasPath, (data) => {
       data.nodes = data.nodes || [];
       data.edges = data.edges || [];
       const hasFrom = data.nodes.some((n) => n.id === from);
       const hasTo = data.nodes.some((n) => n.id === to);
-      if (!hasFrom) throw new Error('找不到节点 ' + from);
-      if (!hasTo) throw new Error('找不到节点 ' + to);
+      if (!hasFrom) throw new Error(this.t('tool.err.nodeNotFoundSimple', { id: from }));
+      if (!hasTo) throw new Error(this.t('tool.err.nodeNotFoundSimple', { id: to }));
       const dup = data.edges.find((e) => e.fromNode === from && e.toNode === to);
       if (dup) return { id: dup.id, dup: true };
       const id = randomHex(8);
@@ -2424,8 +3118,13 @@ class AiButlerPlugin extends Plugin {
       return { id, dup: false };
     });
     return res.dup
-      ? `连线已存在：${res.id}`
-      : `已在 ${canvasPath} 添加连线 ${from} → ${to}（${res.id}）`;
+      ? this.t('tool.connect.exists', { id: res.id })
+      : this.t('tool.connect.added', {
+          canvas: canvasPath,
+          from,
+          to,
+          id: res.id,
+        });
   }
 
   async ensureFolder(path) {
@@ -2441,31 +3140,33 @@ class AiButlerPlugin extends Plugin {
 
   async toolWriteNote(args) {
     let p = normalizePath(args.path || '');
-    if (!p) return 'ERROR: path 必填';
-    if (p.includes('..')) return 'ERROR: 路径不能包含 ..';
+    if (!p) return this.t('tool.err.pathRequired');
+    if (p.includes('..')) return this.t('tool.err.pathDotDot');
     if (!/\.[a-z0-9]+$/i.test(p)) p += '.md';
     const content = String(args.content ?? '');
     const mode = ['create', 'append', 'overwrite'].includes(args.mode) ? args.mode : 'create';
     const existing = this.app.vault.getAbstractFileByPath(p);
 
     if (existing) {
-      if (existing.extension === undefined) return `ERROR: ${p} 是一个文件夹，不是笔记。`;
+      if (existing.extension === undefined) {
+        return this.t('tool.err.folderNotNote', { path: p });
+      }
       if (mode === 'append') {
         await this.app.vault.process(existing, (data) => data + content);
-        return `已追加到 ${p}`;
+        return this.t('tool.note.appended', { path: p });
       }
       if (mode === 'overwrite') {
         await this.app.vault.modify(existing, content);
-        return `已覆盖 ${p}`;
+        return this.t('tool.note.overwrote', { path: p });
       }
-      return `ERROR: ${p} 已存在。用 mode=append 追加，或 mode=overwrite 覆盖。`;
+      return this.t('tool.err.exists', { path: p });
     }
 
     const parts = p.split('/');
     parts.pop();
     if (parts.length) await this.ensureFolder(parts.join('/'));
     await this.app.vault.create(p, content);
-    return `已创建 ${p}`;
+    return this.t('tool.note.created', { path: p });
   }
 
   async runAgent(payload, handlers) {
@@ -2515,11 +3216,10 @@ class AiButlerPlugin extends Plugin {
       return;
     }
 
-    // 工具轮数用尽：关闭工具，强制模型直接给出最终回答
+    // Tool-call round limit reached: disable tools and force a final answer.
     messages.push({
       role: 'user',
-      content:
-        '（系统提示：工具调用轮数已达上限，请停止调用工具，直接根据已获得的信息给出最终回答。）',
+      content: this.t('tool.roundLimit'),
     });
     try {
       const finalRes = await this.requestOnce(messages, handlers, false);
@@ -2564,7 +3264,9 @@ class AiButlerPlugin extends Plugin {
         throw: false,
       });
     } catch (e) {
-      throw new Error('请求失败：' + (e && e.message ? e.message : String(e)));
+      throw new Error(
+        this.t('tool.err.requestFailed', { msg: e && e.message ? e.message : String(e) })
+      );
     }
     if (this.aborted) return { content: '', toolCalls: [], aborted: true };
     if (res.status >= 400) {
@@ -2579,7 +3281,7 @@ class AiButlerPlugin extends Plugin {
     try {
       j = res.json || JSON.parse(res.text || '{}');
     } catch (e) {
-      throw new Error('模型返回不是合法 JSON');
+      throw new Error(this.t('tool.err.modelNotJson'));
     }
     const choice = j.choices && j.choices[0];
     const msg = (choice && choice.message) || {};
@@ -2600,7 +3302,7 @@ class AiButlerPlugin extends Plugin {
     const leaf = this.getTargetCanvasLeaf('');
     const view = leaf && leaf.view;
     if (!view || !view.file || view.getViewType() !== 'canvas') {
-      new Notice('请先打开一个画布标签页，再点“放到画布”。');
+      new Notice(this.t('notice.openCanvasForPut'));
       return;
     }
     let parentId = '';
@@ -2626,7 +3328,7 @@ class AiButlerPlugin extends Plugin {
       new Notice(out);
       this.app.workspace.revealLeaf(leaf);
     } catch (e) {
-      new Notice('放到画布失败：' + e.message);
+      new Notice(this.t('notice.putCanvasFailed', { msg: e.message }));
     }
   }
 
@@ -2638,11 +3340,11 @@ class AiButlerPlugin extends Plugin {
         await this.app.vault.createFolder(folder);
       }
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const path = `${folder}/回答-${stamp}.md`;
+      const path = `${folder}/${this.t('note.filenamePrefix')}-${stamp}.md`;
       await this.app.vault.create(path, text);
-      new Notice('已存为 ' + path);
+      new Notice(this.t('notice.savedNote', { path }));
     } catch (e) {
-      new Notice('存为笔记失败：' + e.message);
+      new Notice(this.t('notice.saveNoteFailed', { msg: e.message }));
     }
   }
 }
