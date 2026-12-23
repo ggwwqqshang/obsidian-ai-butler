@@ -8,6 +8,7 @@ An AI chat assistant for Obsidian that can read and write your vault and canvase
 - **Knowledge base tools** — the model looks things up on demand instead of receiving the entire vault:
   - `list_files`, `search_vault`, `read_file`, `read_canvas`, `get_active_context`
   - `create_card`, `update_card`, `connect_nodes`, `write_note` (can be disabled in settings)
+- **Attachments & images** — use the paperclip button in the composer to pick text files (MD, TXT, JSON, CSV, SRT, code, etc.) or images (PNG, JPEG, WebP, GIF, BMP, AVIF, and HEIC/HEIF when the device can decode them) from your device, including files outside the vault. Text files are added to the prompt (up to 80,000 characters each, 6 attachments per message); images are compressed/resized and sent as OpenAI-compatible `image_url` content, so the configured model must support vision.
 - **Optional write safety** — confirm AI-initiated writes with a preview dialog, and automatically back up existing notes/canvases to the plugin's `backups` folder before modifying them. Both options can be toggled in settings.
 - **Hybrid search** — keyword search plus semantic search over notes and canvas nodes, with embeddings from any OpenAI-compatible endpoint.
 - **Canvas aware** — reads canvas nodes and edges, places answers on the active canvas (with a picker when multiple canvases are open), and can create or connect cards.
@@ -50,6 +51,7 @@ By default the plugin follows Obsidian's interface language (Chinese or English;
 
 - Open the **AI Butler** view from the ribbon icon, or run **AI Butler: 打开 AI Butler** from the command palette.
 - Type a question and press `Enter` (desktop) or the send button. `Shift+Enter` inserts a new line.
+- Click the **paperclip** button to attach text files or images from the device (including files outside the vault). Attached text is included as context; attached images require a vision-capable model. You can send an image with a question, ask a follow-up, regenerate with the same attachments, or send an image-only message.
 - Quick actions: **Summary of current canvas**, **Explain selected card**, **Vault overview**.
 - The header has **session list**, **new session**, **clear current session**, and **settings**. On mobile/tablet these are shown as a labeled four-button touch toolbar. On mobile/tablet, canvas quick actions remember the last canvas and its selected card even when the sidebar has focus.
 - Session list supports live search, renaming a chat, and exporting the current chat to Markdown.
@@ -60,7 +62,7 @@ By default the plugin follows Obsidian's interface language (Chinese or English;
 ## Network and privacy
 
 - The plugin sends requests only to the Base URLs configured in its settings (chat and embeddings).
-- Depending on your question, context sent to the chat provider can include the active file path, the compact vault directory index, tool results (file text, canvas nodes/edges, selected card text), and your conversation history.
+- Depending on your question, context sent to the chat provider can include the active file path, the compact vault directory index, tool results (file text, canvas nodes/edges, selected card text), attached files/images you explicitly pick, and your conversation history.
 - Embedding requests send chunked vault text to the configured embedding endpoint to build the semantic index.
 - No telemetry, analytics, or third-party servers are used. API keys and settings are stored locally in the plugin's `data.json`; embeddings cache and optional write backups are stored in the plugin folder. If you sync your vault, exclude or protect these files as appropriate.
 
