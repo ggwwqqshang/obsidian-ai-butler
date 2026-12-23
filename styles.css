@@ -25,6 +25,107 @@
   pointer-events: none;
 }
 
+/* ---------- Attachments ---------- */
+
+.ai-butler-file-input {
+  display: none;
+}
+
+.ai-butler-attach-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 2px 8px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.ai-butler-attach-bar.is-hidden {
+  display: none;
+}
+
+.ai-butler-attach-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 5px 4px 7px;
+  max-width: 100%;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+}
+
+.ai-butler-attach-thumb {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+}
+
+.ai-butler-attach-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.ai-butler-attach-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ai-butler-attach-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 190px;
+}
+
+.ai-butler-attach-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-butler-attach-sub {
+  font-size: 9.5px;
+  line-height: 1.25;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.ai-butler-attach-remove {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+
+.ai-butler-attach-remove:hover {
+  color: var(--background-modifier-error);
+  background: var(--background-modifier-hover);
+}
+
+.ai-butler-attach-remove svg {
+  width: 13px;
+  height: 13px;
+}
+
 /* ---------- Header ---------- */
 
 .ai-butler-header {
@@ -239,6 +340,73 @@
   border-color: color-mix(in srgb, var(--interactive-accent) 22%, transparent);
   white-space: pre-wrap;
   line-height: 1.55;
+}
+
+.ai-butler-user-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-butler-msg-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ai-butler-user-text + .ai-butler-msg-attachments {
+  margin-top: 7px;
+}
+
+.ai-butler-msg-image {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ai-butler-msg-image img {
+  display: block;
+  max-width: 200px;
+  max-height: 150px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  object-fit: cover;
+}
+
+.ai-butler-msg-image-name {
+  max-width: 200px;
+  font-size: 9.5px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-butler-msg-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-butler-msg-file-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.ai-butler-msg-file-icon svg {
+  width: 12px;
+  height: 12px;
 }
 
 .ai-butler-msg.assistant {
@@ -489,12 +657,39 @@
 .ai-butler-input-wrap {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
-  padding: 7px 7px 7px 12px;
+  gap: 4px;
+  padding: 7px;
   border: 1px solid var(--background-modifier-border);
   border-radius: 14px;
   background: var(--background-secondary);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ai-butler-attachbtn {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+
+.ai-butler-attachbtn:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.ai-butler-attachbtn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .ai-butler-input-wrap:focus-within {
@@ -1621,9 +1816,61 @@ body.is-mobile .ai-butler-composer {
 }
 
 body.is-mobile .ai-butler-input-wrap {
-  gap: 8px;
-  padding: 7px 7px 7px 12px;
+  gap: 6px;
+  padding: 6px;
   border-radius: 16px;
+}
+
+body.is-mobile .ai-butler-attachbtn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  padding: 0;
+  border-radius: 11px;
+}
+
+body.is-mobile .ai-butler-attachbtn svg {
+  width: 19px;
+  height: 19px;
+}
+
+body.is-mobile .ai-butler-attach-chip {
+  padding: 5px 6px 5px 8px;
+  border-radius: 11px;
+}
+
+body.is-mobile .ai-butler-attach-remove {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  padding: 0;
+}
+
+body.is-mobile .ai-butler-attach-remove svg {
+  width: 15px;
+  height: 15px;
+}
+
+body.is-mobile .ai-butler-attach-meta {
+  max-width: 160px;
+}
+
+body.is-mobile .ai-butler-attach-name {
+  font-size: 12px;
+}
+
+body.is-mobile .ai-butler-attach-sub {
+  font-size: 10px;
+}
+
+body.is-mobile .ai-butler-msg.user {
+  max-width: 92%;
+}
+
+body.is-mobile .ai-butler-msg-image img {
+  max-width: 230px;
+  max-height: 170px;
 }
 
 body.is-mobile .ai-butler-input {
@@ -1709,6 +1956,7 @@ body.is-mobile .ai-butler-prompt-input {
 
 body.is-mobile .ai-butler-choice-btn {
   min-height: 44px;
+  padding: 8px 10px;
   font-size: 13px;
 }
 
