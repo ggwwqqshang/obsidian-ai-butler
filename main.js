@@ -19,6 +19,18 @@ const TEXT_EXT = new Set([
   'md', 'canvas', 'txt', 'csv', 'tsv', 'json', 'jsonl', 'srt', 'yml', 'yaml',
 ]);
 
+const ATTACH_TEXT_EXT = new Set([
+  'md', 'markdown', 'txt', 'json', 'jsonl', 'csv', 'tsv', 'srt', 'yml', 'yaml',
+  'xml', 'html', 'htm', 'log', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py',
+  'css', 'ini', 'cfg', 'conf', 'sql', 'sh',
+]);
+
+const ATTACH_IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif']);
+const MAX_ATTACHMENTS = 6;
+const MAX_ATTACH_TEXT_CHARS = 80000;
+const MAX_ATTACH_TEXT_BYTES = 8 * 1024 * 1024;
+const MAX_ATTACH_IMAGE_BYTES = 25 * 1024 * 1024;
+
 const DEFAULT_SYSTEM_ZH = `你是这个 Obsidian 仓库的 AI Butler。
 你能看到一份仓库目录索引，并且可以调用工具访问仓库：list_files、search_vault、read_file、read_canvas、get_active_context。
 search_vault 支持 hybrid（关键词+语义）、keyword、semantic 三种模式；找概念时优先用 hybrid 或 semantic。
@@ -69,6 +81,20 @@ const I18N = {
     'prompt.thisCard': '这张卡片',
     'prompt.blankCard': '[空白卡片]',
     'prompt.activeFile': '\n\n当前活动文件：{path}',
+    'prompt.attachmentText': '附件文件「{name}」：',
+    'prompt.attachmentTruncated': '（内容过长，已截断）',
+    'prompt.attachmentImages': '图片附件：{names}',
+    'prompt.attachmentOnly': '请看附件。',
+    'attach.title': '添加文件或图片',
+    'attach.remove': '移除附件',
+    'attach.unsupported': '不支持的文件类型：{name}',
+    'attach.tooLarge': '文件过大，已跳过：{name}',
+    'attach.readFailed': '读取文件失败：{name}',
+    'attach.imageFailed': '无法读取图片：{name}',
+    'attach.limit': '最多添加 {count} 个附件',
+    'attach.truncated': '已截断',
+    'attach.imageLabel': '图片',
+    'attach.visionNote': '图片会发送给当前模型，需要模型支持视觉（image_url）',
     'input.placeholder': '问点什么…',
     'hint.mobile': '点右下角发送',
     'hint.desktop': 'Enter 发送 · Shift+Enter 换行',
@@ -355,6 +381,20 @@ const I18N = {
     'prompt.thisCard': 'this card',
     'prompt.blankCard': '[blank card]',
     'prompt.activeFile': '\n\nCurrent active file: {path}',
+    'prompt.attachmentText': 'Attached file "{name}":',
+    'prompt.attachmentTruncated': '(truncated because it was too long)',
+    'prompt.attachmentImages': 'Attached images: {names}',
+    'prompt.attachmentOnly': 'Please look at the attached files.',
+    'attach.title': 'Attach files or images',
+    'attach.remove': 'Remove attachment',
+    'attach.unsupported': 'Unsupported file type: {name}',
+    'attach.tooLarge': 'File is too large, skipped: {name}',
+    'attach.readFailed': 'Could not read file: {name}',
+    'attach.imageFailed': 'Could not read image: {name}',
+    'attach.limit': 'You can attach at most {count} items',
+    'attach.truncated': 'truncated',
+    'attach.imageLabel': 'Image',
+    'attach.visionNote': 'Images are sent to the current model and require vision support (image_url)',
     'input.placeholder': 'Ask something…',
     'hint.mobile': 'Tap Send at bottom right',
     'hint.desktop': 'Enter to send · Shift+Enter for a new line',
@@ -753,6 +793,85 @@ async function copyText(text) {
   }
 }
 
+function readBlobAsText(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('read failed'));
+    reader.readAsText(blob);
+  });
+}
+
+function readBlobAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('read failed'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('image decode failed'));
+    img.src = src;
+  });
+}
+
+async function prepareImageAttachment(file) {
+  const originalUrl = await readBlobAsDataUrl(file);
+  const img = await loadImageElement(originalUrl);
+  const width = img.naturalWidth || img.width;
+  const height = img.naturalHeight || img.height;
+  if (!width || !height) throw new Error('empty image');
+  const dataBytes = (url) => Math.max(0, Math.round(((url.length - url.indexOf(',') - 1) * 3) / 4));
+  const bytes = dataBytes(originalUrl);
+  const isSmallImage =
+    width <= 1280 &&
+    height <= 1280 &&
+    bytes <= 1024 * 1024 &&
+    /^data:image\/(png|jpeg|webp);/i.test(originalUrl);
+  if (isSmallImage) {
+    return {
+      dataUrl: originalUrl,
+      mime: (originalUrl.match(/^data:(image\/[a-z0-9.+-]+);/i) || [])[1] || 'image/png',
+      width,
+      height,
+      size: bytes,
+    };
+  }
+  const encode = (maxDim, quality) => {
+    const scale = Math.min(1, maxDim / Math.max(width, height));
+    const w = Math.max(1, Math.round(width * scale));
+    const h = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas unavailable');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', quality);
+  };
+  let dataUrl = encode(1280, 0.84);
+  let size = dataBytes(dataUrl);
+  if (size > 1800 * 1024) {
+    dataUrl = encode(1024, 0.78);
+    size = dataBytes(dataUrl);
+  }
+  const scale = Math.min(1, 1280 / Math.max(width, height));
+  return {
+    dataUrl,
+    mime: 'image/jpeg',
+    width: Math.round(width * scale),
+    height: Math.round(height * scale),
+    size,
+  };
+}
+
 function nodeDataText(data, lang) {
   const d = data || {};
   let content = d.text ? stripImages(String(d.text), lang) : '';
@@ -868,6 +987,7 @@ class ButlerView extends ItemView {
     this.sessionBtn = null;
     this.errorState = null;
     this.sessionQuery = '';
+    this.pendingAttachments = [];
   }
 
   getViewType() {
@@ -961,7 +1081,23 @@ class ButlerView extends ItemView {
     );
 
     const composer = root.createDiv({ cls: 'ai-butler-composer' });
+    this.attachBar = composer.createDiv({ cls: 'ai-butler-attach-bar is-hidden' });
     const inputWrap = composer.createDiv({ cls: 'ai-butler-input-wrap' });
+    this.attachBtn = inputWrap.createEl('button', { cls: 'ai-butler-attachbtn' });
+    this.attachBtn.type = 'button';
+    this.attachBtn.title = this.t('attach.title');
+    this.attachBtn.setAttr('aria-label', this.t('attach.title'));
+    setIcon(this.attachBtn, 'paperclip');
+    this.attachBtn.onclick = () => this.fileInput.click();
+    this.fileInput = composer.createEl('input', { cls: 'ai-butler-file-input', type: 'file' });
+    this.fileInput.multiple = true;
+    this.fileInput.accept =
+      '.md,.markdown,.txt,.json,.jsonl,.csv,.tsv,.srt,.yml,.yaml,.xml,.html,.htm,.log,.js,.mjs,.cjs,.ts,.tsx,.jsx,.py,.css,.ini,.cfg,.conf,.sql,.sh,text/plain,text/markdown,application/json,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/heic,image/heif';
+    this.fileInput.addEventListener('change', () => {
+      const files = Array.from(this.fileInput.files || []);
+      this.fileInput.value = '';
+      if (files.length) this.addPickedFiles(files);
+    });
     this.inputEl = inputWrap.createEl('textarea', { cls: 'ai-butler-input' });
     this.inputEl.placeholder = this.t('input.placeholder');
     this.inputEl.addEventListener('input', () => this.resizeInput());
@@ -975,6 +1111,7 @@ class ButlerView extends ItemView {
     this.sendBtn = inputWrap.createEl('button', { cls: 'ai-butler-sendbtn' });
     this.sendBtn.type = 'button';
     this.updateSendButton(false);
+    this.renderAttachBar();
 
     const statusRow = composer.createDiv({ cls: 'ai-butler-statusbar' });
     this.statusEl = statusRow.createSpan({ cls: 'ai-butler-status' });
@@ -995,6 +1132,146 @@ class ButlerView extends ItemView {
     const next = Math.min(this.inputEl.scrollHeight || 40, max);
     this.inputEl.style.height = next + 'px';
     this.inputEl.style.overflowY = (this.inputEl.scrollHeight || 0) > max ? 'auto' : 'hidden';
+  }
+
+  clearPendingAttachments() {
+    if (Array.isArray(this.pendingAttachments) && this.pendingAttachments.length) {
+      this.pendingAttachments = [];
+      this.renderAttachBar();
+    }
+  }
+
+  renderAttachBar() {
+    if (!this.attachBar) return;
+    this.attachBar.empty();
+    const atts = Array.isArray(this.pendingAttachments) ? this.pendingAttachments : [];
+    this.attachBar.classList.toggle('is-hidden', !atts.length);
+    for (const att of atts) {
+      const chip = this.attachBar.createDiv({
+        cls: 'ai-butler-attach-chip' + (att.kind === 'image' ? ' is-image' : ''),
+      });
+      if (att.kind === 'image') {
+        chip.title = this.t('attach.visionNote');
+        const img = chip.createEl('img', { cls: 'ai-butler-attach-thumb' });
+        img.src = att.dataUrl;
+        img.alt = att.name || 'image';
+      } else {
+        const ic = chip.createSpan({ cls: 'ai-butler-attach-icon' });
+        setIcon(ic, 'file-text');
+      }
+      const meta = chip.createDiv({ cls: 'ai-butler-attach-meta' });
+      meta.createSpan({
+        cls: 'ai-butler-attach-name',
+        text: att.name || (att.kind === 'image' ? 'image' : 'file'),
+      });
+      const sub =
+        att.kind === 'image'
+          ? `${att.width || '?'}×${att.height || '?'} · ${sizeLabel(att.size || 0)}`
+          : `${sizeLabel(att.size || 0)}${att.truncated ? ' · ' + this.t('attach.truncated') : ''}`;
+      meta.createSpan({ cls: 'ai-butler-attach-sub', text: sub });
+      const rm = chip.createEl('button', { cls: 'ai-butler-attach-remove' });
+      rm.type = 'button';
+      rm.title = this.t('attach.remove');
+      rm.setAttr('aria-label', this.t('attach.remove'));
+      setIcon(rm, 'x');
+      rm.onclick = () => {
+        this.pendingAttachments = this.pendingAttachments.filter((a) => a.id !== att.id);
+        this.renderAttachBar();
+      };
+    }
+  }
+
+  async addPickedFiles(files) {
+    const list = Array.from(files || []);
+    if (!list.length) return;
+    for (const file of list) {
+      if (this.pendingAttachments.length >= MAX_ATTACHMENTS) {
+        new Notice(this.t('attach.limit', { count: MAX_ATTACHMENTS }));
+        break;
+      }
+      const name = file.name || 'file';
+      const ext = (name.includes('.') ? name.split('.').pop() : '').toLowerCase();
+      const isImage =
+        ATTACH_IMAGE_EXT.has(ext) ||
+        (/^image\//i.test(file.type || '') && !/svg/i.test(file.type || ''));
+      try {
+        if (isImage) {
+          if (file.size > MAX_ATTACH_IMAGE_BYTES) {
+            new Notice(this.t('attach.tooLarge', { name }));
+            continue;
+          }
+          const prepared = await prepareImageAttachment(file);
+          this.pendingAttachments.push({
+            id: 'att-' + randomHex(4),
+            kind: 'image',
+            name,
+            ...prepared,
+          });
+        } else if (
+          ATTACH_TEXT_EXT.has(ext) ||
+          /^text\//i.test(file.type || '') ||
+          file.type === 'application/json'
+        ) {
+          if (file.size > MAX_ATTACH_TEXT_BYTES) {
+            new Notice(this.t('attach.tooLarge', { name }));
+            continue;
+          }
+          let text = await readBlobAsText(file);
+          const truncated = text.length > MAX_ATTACH_TEXT_CHARS;
+          if (truncated) text = text.slice(0, MAX_ATTACH_TEXT_CHARS);
+          this.pendingAttachments.push({
+            id: 'att-' + randomHex(4),
+            kind: 'text',
+            name,
+            size: file.size || text.length,
+            content: text,
+            truncated,
+          });
+        } else {
+          new Notice(this.t('attach.unsupported', { name }));
+          continue;
+        }
+        this.renderAttachBar();
+      } catch (e) {
+        new Notice(this.t(isImage ? 'attach.imageFailed' : 'attach.readFailed', { name }));
+      }
+    }
+    this.renderAttachBar();
+  }
+
+  buildApiMessage(msg) {
+    if (msg.role !== 'user') return { role: msg.role, content: msg.content };
+    const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+    if (!atts.length) return { role: 'user', content: msg.content };
+    let text = msg.content || '';
+    const textFiles = atts.filter((a) => a.kind === 'text');
+    const images = atts.filter((a) => a.kind === 'image');
+    for (const f of textFiles) {
+      text +=
+        '\n\n' +
+        this.t('prompt.attachmentText', { name: f.name || 'file' }) +
+        '\n' +
+        (f.content || '');
+      if (f.truncated) text += '\n' + this.t('prompt.attachmentTruncated');
+    }
+    if (images.length) {
+      text +=
+        '\n\n' +
+        this.t('prompt.attachmentImages', {
+          names: images.map((a) => a.name || 'image').join(', '),
+        });
+    }
+    if (!text.trim()) text = this.t('prompt.attachmentOnly');
+    if (images.length) {
+      return {
+        role: 'user',
+        content: [
+          { type: 'text', text: text.trim() },
+          ...images.map((img) => ({ type: 'image_url', image_url: { url: img.dataUrl } })),
+        ],
+      };
+    }
+    return { role: 'user', content: text };
   }
 
   setSessionsOpen(open) {
@@ -1180,6 +1457,7 @@ class ButlerView extends ItemView {
     this.plugin.createSession('');
     this.plugin.saveAll();
     this.errorState = null;
+    this.clearPendingAttachments();
     this.setSessionsOpen(false);
     this.renderMessages();
     this.setStatus('');
@@ -1197,6 +1475,7 @@ class ButlerView extends ItemView {
     this.plugin.activeSessionId = id;
     this.plugin.saveAll();
     this.errorState = null;
+    this.clearPendingAttachments();
     this.setSessionsOpen(false);
     this.renderMessages();
     this.setStatus('');
@@ -1233,10 +1512,15 @@ class ButlerView extends ItemView {
 
   onSend() {
     const text = this.inputEl.value.trim();
-    if (!text || this.busy) return;
+    const attachments = Array.isArray(this.pendingAttachments)
+      ? this.pendingAttachments.slice()
+      : [];
+    if ((!text && !attachments.length) || this.busy) return;
     this.inputEl.value = '';
     this.resizeInput();
-    this.sendText(text);
+    this.pendingAttachments = [];
+    this.renderAttachBar();
+    this.sendText(text, attachments);
   }
 
   updateSendButton(busy) {
@@ -1388,7 +1672,31 @@ class ButlerView extends ItemView {
       addAction('refresh-cw', this.t('action.regenerate'), () => this.regenerateMessage(index));
       addAction('trash-2', this.t('action.delete'), () => this.deleteMessage(index));
     } else {
-      wrap.setText(msg.content);
+      if (msg.content) {
+        wrap.createDiv({ cls: 'ai-butler-user-text', text: msg.content });
+      }
+      const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+      if (atts.length) {
+        const attBox = wrap.createDiv({ cls: 'ai-butler-msg-attachments' });
+        for (const att of atts) {
+          if (att.kind === 'image') {
+            const fig = attBox.createDiv({ cls: 'ai-butler-msg-image' });
+            const img = fig.createEl('img');
+            img.src = att.dataUrl;
+            img.alt = att.name || 'image';
+            fig.createSpan({ cls: 'ai-butler-msg-image-name', text: att.name || '' });
+          } else {
+            const chip = attBox.createDiv({ cls: 'ai-butler-msg-file' });
+            const ic = chip.createSpan({ cls: 'ai-butler-msg-file-icon' });
+            setIcon(ic, 'file-text');
+            chip.createSpan({
+              text:
+                (att.name || 'file') +
+                (att.truncated ? ' · ' + this.t('attach.truncated') : ''),
+            });
+          }
+        }
+      }
       const actions = wrap.createDiv({ cls: 'ai-butler-actions ai-butler-user-actions' });
       const addAction = (icon, label, fn) => {
         const b = actions.createEl('button', { cls: 'ai-butler-action' });
@@ -1426,11 +1734,15 @@ class ButlerView extends ItemView {
       new Notice(this.t('notice.noUserMessage'));
       return;
     }
-    const text = msgs[ui].content;
+    const source = msgs[ui];
+    const text = source.content;
+    const attachments = Array.isArray(source.attachments)
+      ? JSON.parse(JSON.stringify(source.attachments))
+      : [];
     this.plugin.messages = msgs.slice(0, ui);
     this.plugin.saveAll();
     this.renderMessages();
-    this.sendText(text);
+    this.sendText(text, attachments);
   }
 
   async deleteMessage(index) {
@@ -1466,9 +1778,12 @@ class ButlerView extends ItemView {
     new Notice(this.t('notice.deleted'));
   }
 
-  async sendText(text) {
+  async sendText(text, attachmentsArg) {
     const plugin = this.plugin;
     if (plugin.streaming) return;
+    const attachments = Array.isArray(attachmentsArg)
+      ? JSON.parse(JSON.stringify(attachmentsArg))
+      : [];
     const run = plugin.createRun();
     plugin.streaming = true;
     this.errorState = null;
@@ -1515,11 +1830,15 @@ class ButlerView extends ItemView {
       finish(true);
     };
 
+    const titleSeed = text || (attachments[0] && attachments[0].name) || this.t('default.title');
     if (!session.title) {
-      session.title = text.replace(/\s+/g, ' ').slice(0, 24) || this.t('default.title');
+      session.title =
+        titleSeed.replace(/\s+/g, ' ').slice(0, 24) || this.t('default.title');
     }
     plugin.touchSession(session);
-    plugin.messages.push({ role: 'user', content: text });
+    const userMsg = { role: 'user', content: text };
+    if (attachments.length) userMsg.attachments = attachments;
+    plugin.messages.push(userMsg);
     await plugin.saveAll();
     if (this.sessionsOpen) this.renderSessionsPanel();
     this.renderMessages();
@@ -1548,7 +1867,9 @@ class ButlerView extends ItemView {
     const system = plugin.buildSystemPrompt(indexData.text, activeLine);
     const payload = [
       { role: 'system', content: system },
-      ...plugin.messages.slice(-plugin.settings.maxHistory),
+      ...plugin.messages
+        .slice(-plugin.settings.maxHistory)
+        .map((m) => this.buildApiMessage(m)),
     ];
 
     this.showStreamPlaceholder();
@@ -1692,6 +2013,7 @@ class ButlerView extends ItemView {
     session.title = '';
     session.updatedAt = Date.now();
     this.errorState = null;
+    this.clearPendingAttachments();
     this.plugin.sessionId = uuid();
     await this.plugin.saveAll();
     this.renderMessages();
