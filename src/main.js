@@ -1,3 +1,6 @@
+import { unzipSync, strFromU8 } from 'fflate';
+import { extractText as extractPdfTextRaw, getDocumentProxy } from 'unpdf';
+
 const {
   Plugin,
   ItemView,
@@ -26,8 +29,11 @@ const ATTACH_TEXT_EXT = new Set([
 ]);
 
 const ATTACH_IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif']);
+const DOC_EXT = new Set(['pdf', 'docx', 'docm']);
 const MAX_ATTACHMENTS = 6;
 const MAX_TOOL_IMAGES = 4;
+const MAX_DOC_BYTES = 25 * 1024 * 1024;
+const MAX_PDF_PAGES = 80;
 const MAX_ATTACH_TEXT_CHARS = 80000;
 const MAX_ATTACH_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_ATTACH_IMAGE_BYTES = 25 * 1024 * 1024;
@@ -86,11 +92,15 @@ const I18N = {
     'prompt.activeFile': '\n\n当前活动文件：{path}',
     'prompt.attachmentText': '附件文件「{name}」：',
     'prompt.attachmentTruncated': '（内容过长，已截断）',
+    'prompt.attachmentPdfPages': '（PDF 共 {total} 页，已提取前 {shown} 页）',
     'prompt.attachmentImages': '图片附件：{names}',
     'prompt.attachmentOnly': '请看附件。',
     'attach.title': '添加文件或图片',
     'attach.remove': '移除附件',
     'attach.unsupported': '不支持的文件类型：{name}',
+    'attach.legacyDoc': '暂不支持旧版 .doc，请另存为 .docx 或 PDF：{name}',
+    'attach.pdfNoText': 'PDF 没有可提取的文本（可能是扫描件）：{name}',
+    'attach.docxInvalid': '无法解析 Word 文档：{name}',
     'attach.tooLarge': '文件过大，已跳过：{name}',
     'attach.readFailed': '读取文件失败：{name}',
     'attach.imageFailed': '无法读取图片：{name}',
@@ -253,7 +263,7 @@ const I18N = {
     'notice.indexRefreshFailed': '刷新目录索引失败：{msg}',
     'index.title': '# 仓库目录索引',
     'index.summary': '共有 {files} 个文件：文本/画布 {text} 个，非文本 {other} 个。',
-    'index.guide': '这里只有目录；需要内容时调用工具：search_vault（关键词+语义搜索）、read_file（读文本）、read_canvas（读画布）、read_image（读仓库图片）、list_files（列文件）、get_active_context（当前选中的画布卡片）。',
+    'index.guide': '这里只有目录；需要内容时调用工具：search_vault（关键词+语义搜索）、read_file（读文本/PDF/Word）、read_canvas（读画布）、read_image（读仓库图片）、list_files（列文件）、get_active_context（当前选中的画布卡片）。',
     'index.textHeading': '## 文本与画布',
     'index.textHeadingCompact': '## 文本与画布（按目录汇总）',
     'index.compactNote': '仓库较大：下面把路径按目录聚合显示，没有遗漏目录；需要具体文件时调用 list_files（传 folder）或 search_vault。',
@@ -271,13 +281,13 @@ const I18N = {
     'outline.truncated': '\n…[概览已截断，可对具体节点用 node_id 读取]',
     'tool.listFiles.desc': '列出仓库文件，可按目录前缀和扩展名过滤。',
     'tool.listFiles.folder': '目录前缀，例如 笔记/STM32',
-    'tool.listFiles.ext': '扩展名，例如 md、canvas 或 image（所有图片）',
+    'tool.listFiles.ext': '扩展名，例如 md、canvas、image（所有图片）或 document（PDF/Word）',
     'tool.listFiles.limit': '最多返回多少个，默认 120',
     'tool.search.desc': '搜索仓库文本和画布节点文字。mode 可选 hybrid（默认，关键词+语义）、keyword、semantic；画布结果会标出 [node id]。',
     'tool.search.mode': '搜索模式：hybrid（默认）、keyword、semantic',
     'tool.search.query': '搜索词或问题',
     'tool.search.limit': '返回条数，默认 5',
-    'tool.readFile.desc': '读取文本文件内容，可用 offset / max_chars 分块。画布请用 read_canvas。',
+    'tool.readFile.desc': '读取文本文件内容，可用 offset / max_chars 分块；也支持文本型 PDF 和 Word（.docx/.docm）文档。画布请用 read_canvas，图片请用 read_image。',
     'tool.readFile.offset': '起始字符位置，默认 0',
     'tool.readFile.maxChars': '最多读取字符数，默认 8000',
     'tool.readCanvas.desc': '读取画布结构与内容：默认返回全部节点概览和连线；传 node_id 返回该节点的完整文字。',
@@ -330,8 +340,14 @@ const I18N = {
     'tool.err.imageTooLarge': 'ERROR: 图片过大：{path}',
     'tool.err.imageReadFailed': 'ERROR: 读取图片失败：{msg}',
     'tool.err.imageLimit': 'ERROR: 本次回答最多读取 {count} 张图片。',
+    'tool.err.docNoText': 'ERROR: 文档没有可提取的文本：{path}',
+    'tool.err.docParseFailed': 'ERROR: 无法解析文档 {path}：{msg}',
     'tool.image.loaded': '已读取图片 {path}（{w}×{h}）。图片会在下一条消息中作为视觉输入附上。',
     'tool.image.followup': '以下是工具读取到并附上的仓库图片，请结合图片内容继续回答：{names}',
+    'tool.readFile.docHeader': '文件 {path}（{info}，字符 {start}-{end} / {total}）\n---\n{chunk}{more}',
+    'tool.readFile.infoPdf': 'PDF，共 {pages} 页',
+    'tool.readFile.infoWord': 'Word 文档',
+    'tool.pdfPagesTruncated': '\n\n[PDF 共 {total} 页，仅提取前 {shown} 页]',
     'tool.err.requestFailed': '请求失败：{msg}',
     'tool.err.modelNotJson': '模型返回不是合法 JSON',
     'tool.err.timeout': '请求超时（{seconds} 秒）',
@@ -395,11 +411,15 @@ const I18N = {
     'prompt.activeFile': '\n\nCurrent active file: {path}',
     'prompt.attachmentText': 'Attached file "{name}":',
     'prompt.attachmentTruncated': '(truncated because it was too long)',
+    'prompt.attachmentPdfPages': '(PDF has {total} pages; the first {shown} pages were extracted)',
     'prompt.attachmentImages': 'Attached images: {names}',
     'prompt.attachmentOnly': 'Please look at the attached files.',
     'attach.title': 'Attach files or images',
     'attach.remove': 'Remove attachment',
     'attach.unsupported': 'Unsupported file type: {name}',
+    'attach.legacyDoc': 'Legacy .doc is not supported; save it as .docx or PDF: {name}',
+    'attach.pdfNoText': 'PDF has no extractable text (it may be scanned): {name}',
+    'attach.docxInvalid': 'Could not parse Word document: {name}',
     'attach.tooLarge': 'File is too large, skipped: {name}',
     'attach.readFailed': 'Could not read file: {name}',
     'attach.imageFailed': 'Could not read image: {name}',
@@ -562,7 +582,7 @@ const I18N = {
     'notice.indexRefreshFailed': 'Failed to refresh vault index: {msg}',
     'index.title': '# Vault directory index',
     'index.summary': '{files} files total: {text} text/canvas, {other} non-text.',
-    'index.guide': 'This is only a directory. Call tools when you need content: search_vault (keyword + semantic search), read_file (read text), read_canvas (read canvas), read_image (view vault images), list_files (list files), get_active_context (currently selected canvas card).',
+    'index.guide': 'This is only a directory. Call tools when you need content: search_vault (keyword + semantic search), read_file (read text/PDF/Word), read_canvas (read canvas), read_image (view vault images), list_files (list files), get_active_context (currently selected canvas card).',
     'index.textHeading': '## Text & canvases',
     'index.textHeadingCompact': '## Text & canvases (grouped by folder)',
     'index.compactNote': 'Large vault: paths below are grouped by folder without omitting any folder. Call list_files with a folder or search_vault to find specific files.',
@@ -580,13 +600,13 @@ const I18N = {
     'outline.truncated': '\n…[Overview truncated. Use node_id to read a specific node.]',
     'tool.listFiles.desc': 'List vault files, optionally filtered by folder prefix and extension.',
     'tool.listFiles.folder': 'Folder prefix, e.g. Notes/STM32',
-    'tool.listFiles.ext': 'Extension, e.g. md, canvas, or image (all images)',
+    'tool.listFiles.ext': 'Extension, e.g. md, canvas, image (all images), or document (PDF/Word)',
     'tool.listFiles.limit': 'Maximum number of files to return (default 120)',
     'tool.search.desc': 'Search vault text and canvas node text. mode can be hybrid (default, keyword + semantic), keyword, or semantic; canvas results include [node id].',
     'tool.search.mode': 'Search mode: hybrid (default), keyword, or semantic',
     'tool.search.query': 'Search terms or question',
     'tool.search.limit': 'Number of results to return (default 5)',
-    'tool.readFile.desc': 'Read a text file. Use offset / max_chars for pagination. Use read_canvas for canvases.',
+    'tool.readFile.desc': 'Read a text file. Use offset / max_chars for pagination. Also supports text-based PDF and Word (.docx/.docm) documents. Use read_canvas for canvases and read_image for images.',
     'tool.readFile.offset': 'Starting character offset (default 0)',
     'tool.readFile.maxChars': 'Maximum characters to read (default 8000)',
     'tool.readCanvas.desc': "Read canvas structure and content: returns an overview of all nodes and edges by default; pass node_id to get that node's full text.",
@@ -639,8 +659,14 @@ const I18N = {
     'tool.err.imageTooLarge': 'ERROR: image is too large: {path}',
     'tool.err.imageReadFailed': 'ERROR: failed to read image: {msg}',
     'tool.err.imageLimit': 'ERROR: at most {count} images can be read per answer.',
+    'tool.err.docNoText': 'ERROR: document has no extractable text: {path}',
+    'tool.err.docParseFailed': 'ERROR: failed to parse document {path}: {msg}',
     'tool.image.loaded': 'Loaded image {path} ({w}×{h}). The image will be attached as visual input in the next message.',
     'tool.image.followup': 'Here are the vault image(s) loaded by the tool. Continue and answer using the image content: {names}',
+    'tool.readFile.docHeader': 'File {path} ({info}, chars {start}-{end} / {total})\n---\n{chunk}{more}',
+    'tool.readFile.infoPdf': 'PDF, {pages} pages',
+    'tool.readFile.infoWord': 'Word document',
+    'tool.pdfPagesTruncated': '\n\n[PDF has {total} pages; only the first {shown} were extracted]',
     'tool.err.requestFailed': 'Request failed: {msg}',
     'tool.err.modelNotJson': 'Model response is not valid JSON',
     'tool.err.timeout': 'Request timed out after {seconds}s',
@@ -893,6 +919,99 @@ async function prepareImageAttachment(file) {
   };
 }
 
+async function extractPdfBytes(bytes) {
+  const pdf = await getDocumentProxy(bytes, {
+    verbosity: 0,
+    maxImageSize: 16000000,
+    isEvalSupported: false,
+  });
+  try {
+    const totalPages = pdf.numPages || 1;
+    const pages = [];
+    for (let i = 1; i <= Math.min(totalPages, MAX_PDF_PAGES); i++) pages.push(i);
+    const res = await extractPdfTextRaw(pdf, { mergePages: true, pages });
+    const text = String((res && res.text) || '')
+      .replace(/\r\n/g, '\n')
+      .trim();
+    return {
+      text,
+      totalPages,
+      extractedPages: pages.length,
+      pagesTruncated: totalPages > pages.length,
+    };
+  } finally {
+    try {
+      await pdf.loadingTask.destroy();
+    } catch (e) {}
+  }
+}
+
+function extractDocxBytes(bytes) {
+  let files;
+  try {
+    files = unzipSync(bytes, {
+      filter: (file) => file.name === 'word/document.xml',
+    });
+  } catch (e) {
+    throw new Error('DOCX_INVALID');
+  }
+  const xmlBytes = files['word/document.xml'];
+  if (!xmlBytes) throw new Error('DOCX_INVALID');
+  const xml = strFromU8(xmlBytes);
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('DOCX_INVALID');
+  const walk = (node) => {
+    if (node.nodeType === 3) return node.nodeValue || '';
+    if (node.nodeType !== 1) return '';
+    const local = node.localName || node.nodeName;
+    if (local === 't') return node.textContent || '';
+    if (local === 'tab') return '\t';
+    if (local === 'br' || local === 'cr') return '\n';
+    if (local === 'delText' || local === 'instrText') return '';
+    let out = '';
+    for (let i = 0; i < node.childNodes.length; i++) out += walk(node.childNodes[i]);
+    if (local === 'p' || local === 'tr') out += '\n';
+    else if (local === 'tc') out += '\t';
+    return out;
+  };
+  let text = walk(doc.documentElement || doc);
+  text = text
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return { text };
+}
+
+async function extractDocumentBlob(blob, ext) {
+  if (blob.size > MAX_DOC_BYTES) {
+    const err = new Error('TOO_LARGE');
+    err.code = 'TOO_LARGE';
+    throw err;
+  }
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (ext === 'pdf') {
+    const result = await extractPdfBytes(bytes);
+    if (!result.text) {
+      const err = new Error('NO_TEXT');
+      err.code = 'NO_TEXT';
+      throw err;
+    }
+    return {
+      text: result.text,
+      pagesTruncated: result.pagesTruncated
+        ? { shown: result.extractedPages, total: result.totalPages }
+        : null,
+    };
+  }
+  const result = extractDocxBytes(bytes);
+  if (!result.text) {
+    const err = new Error('NO_TEXT');
+    err.code = 'NO_TEXT';
+    throw err;
+  }
+  return { text: result.text, pagesTruncated: null };
+}
+
 function nodeDataText(data, lang) {
   const d = data || {};
   let content = d.text ? stripImages(String(d.text), lang) : '';
@@ -1113,7 +1232,7 @@ class ButlerView extends ItemView {
     this.fileInput = composer.createEl('input', { cls: 'ai-butler-file-input', type: 'file' });
     this.fileInput.multiple = true;
     this.fileInput.accept =
-      '.md,.markdown,.txt,.json,.jsonl,.csv,.tsv,.srt,.yml,.yaml,.xml,.html,.htm,.log,.js,.mjs,.cjs,.ts,.tsx,.jsx,.py,.css,.ini,.cfg,.conf,.sql,.sh,text/plain,text/markdown,application/json,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/heic,image/heif';
+      '.md,.markdown,.txt,.json,.jsonl,.csv,.tsv,.srt,.yml,.yaml,.xml,.html,.htm,.log,.js,.mjs,.cjs,.ts,.tsx,.jsx,.py,.css,.ini,.cfg,.conf,.sql,.sh,.pdf,.docx,.docm,text/plain,text/markdown,application/json,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/heic,image/heif,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     this.fileInput.addEventListener('change', () => {
       const files = Array.from(this.fileInput.files || []);
       this.fileInput.value = '';
@@ -1212,10 +1331,21 @@ class ButlerView extends ItemView {
       }
       const name = file.name || 'file';
       const ext = (name.includes('.') ? name.split('.').pop() : '').toLowerCase();
+      const fileType = file.type || '';
       const isImage =
-        ATTACH_IMAGE_EXT.has(ext) ||
-        (/^image\//i.test(file.type || '') && !/svg/i.test(file.type || ''));
+        ATTACH_IMAGE_EXT.has(ext) || (/^image\//i.test(fileType) && !/svg/i.test(fileType));
+      const isPdf = ext === 'pdf' || fileType === 'application/pdf';
+      const isDocx =
+        ext === 'docx' ||
+        ext === 'docm' ||
+        fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+        fileType === 'application/vnd.ms-word.document.macroEnabled.12';
+      const isLegacyDoc = ext === 'doc' || fileType === 'application/msword';
       try {
+        if (isLegacyDoc) {
+          new Notice(this.t('attach.legacyDoc', { name }));
+          continue;
+        }
         if (isImage) {
           if (file.size > MAX_ATTACH_IMAGE_BYTES) {
             new Notice(this.t('attach.tooLarge', { name }));
@@ -1228,10 +1358,28 @@ class ButlerView extends ItemView {
             name,
             ...prepared,
           });
+        } else if (isPdf || isDocx) {
+          if (file.size > MAX_DOC_BYTES) {
+            new Notice(this.t('attach.tooLarge', { name }));
+            continue;
+          }
+          const extracted = await extractDocumentBlob(file, isPdf ? 'pdf' : 'docx');
+          let text = extracted.text;
+          const truncated = text.length > MAX_ATTACH_TEXT_CHARS;
+          if (truncated) text = text.slice(0, MAX_ATTACH_TEXT_CHARS);
+          this.pendingAttachments.push({
+            id: 'att-' + randomHex(4),
+            kind: 'text',
+            name,
+            size: file.size || text.length,
+            content: text,
+            truncated,
+            pagesTruncated: extracted.pagesTruncated || null,
+          });
         } else if (
           ATTACH_TEXT_EXT.has(ext) ||
-          /^text\//i.test(file.type || '') ||
-          file.type === 'application/json'
+          /^text\//i.test(fileType) ||
+          fileType === 'application/json'
         ) {
           if (file.size > MAX_ATTACH_TEXT_BYTES) {
             new Notice(this.t('attach.tooLarge', { name }));
@@ -1254,7 +1402,17 @@ class ButlerView extends ItemView {
         }
         this.renderAttachBar();
       } catch (e) {
-        new Notice(this.t(isImage ? 'attach.imageFailed' : 'attach.readFailed', { name }));
+        if (isImage) {
+          new Notice(this.t('attach.imageFailed', { name }));
+        } else if (e && e.code === 'TOO_LARGE') {
+          new Notice(this.t('attach.tooLarge', { name }));
+        } else if (isPdf) {
+          new Notice(this.t('attach.pdfNoText', { name }));
+        } else if (isDocx) {
+          new Notice(this.t('attach.docxInvalid', { name }));
+        } else {
+          new Notice(this.t('attach.readFailed', { name }));
+        }
       }
     }
     this.renderAttachBar();
@@ -1274,6 +1432,14 @@ class ButlerView extends ItemView {
         '\n' +
         (f.content || '');
       if (f.truncated) text += '\n' + this.t('prompt.attachmentTruncated');
+      if (f.pagesTruncated) {
+        text +=
+          '\n' +
+          this.t('prompt.attachmentPdfPages', {
+            total: f.pagesTruncated.total,
+            shown: f.pagesTruncated.shown,
+          });
+      }
     }
     if (images.length) {
       text +=
@@ -2903,7 +3069,7 @@ class AiButlerPlugin extends Plugin {
       if (ext === 'canvas') {
         canvasCount++;
         textItems.push(f);
-      } else if (TEXT_EXT.has(ext)) {
+      } else if (TEXT_EXT.has(ext) || DOC_EXT.has(ext)) {
         textItems.push(f);
       } else {
         binaryItems.push(f);
@@ -3648,15 +3814,27 @@ class AiButlerPlugin extends Plugin {
   async toolListFiles(args) {
     const folder = normalizePath(args.folder || '').replace(/\/+$/, '');
     const extRaw = String(args.ext || '').replace(/^\./, '').toLowerCase();
-    const ext = extRaw === 'images' || extRaw === 'img' ? 'image' : extRaw;
+    const ext =
+      extRaw === 'images' || extRaw === 'img'
+        ? 'image'
+        : extRaw === 'documents' || extRaw === 'docs'
+          ? 'document'
+          : extRaw;
     const imageFilter = ext === 'image';
+    const docFilter = ext === 'document';
     const limit = Math.max(1, Math.min(500, parseInt(args.limit, 10) || 120));
     const files = this.app.vault.getFiles().filter((f) => !this.isHidden(f.path));
     const filtered = files.filter((f) => {
       if (folder && !(f.path === folder || f.path.startsWith(folder + '/'))) return false;
       if (ext) {
         const fext = f.extension.toLowerCase();
-        if (imageFilter ? !ATTACH_IMAGE_EXT.has(fext) : fext !== ext) return false;
+        if (imageFilter) {
+          if (!ATTACH_IMAGE_EXT.has(fext)) return false;
+        } else if (docFilter) {
+          if (!DOC_EXT.has(fext)) return false;
+        } else if (fext !== ext) {
+          return false;
+        }
       }
       return true;
     });
@@ -3862,14 +4040,43 @@ class AiButlerPlugin extends Plugin {
     if (!file) return this.t('tool.err.fileNotFound', { path: args.path || '' });
     const ext = file.extension.toLowerCase();
     if (ext === 'canvas') return this.t('tool.err.useReadCanvas');
-    if (!TEXT_EXT.has(ext)) return this.t('tool.err.notText', { path: file.path });
+    const isDoc = DOC_EXT.has(ext);
+    if (!TEXT_EXT.has(ext) && !isDoc) return this.t('tool.err.notText', { path: file.path });
     let text = '';
+    let info = '';
     try {
-      text = await this.app.vault.cachedRead(file);
+      if (isDoc) {
+        const bytes = new Uint8Array(await this.app.vault.readBinary(file));
+        if (ext === 'pdf') {
+          const res = await extractPdfBytes(bytes);
+          if (!res.text) return this.t('tool.err.docNoText', { path: file.path });
+          text = res.text;
+          info = this.t('tool.readFile.infoPdf', { pages: res.totalPages });
+          if (res.pagesTruncated) {
+            text += this.t('tool.pdfPagesTruncated', {
+              total: res.totalPages,
+              shown: res.extractedPages,
+            });
+          }
+        } else {
+          const res = extractDocxBytes(bytes);
+          if (!res.text) return this.t('tool.err.docNoText', { path: file.path });
+          text = res.text;
+          info = this.t('tool.readFile.infoWord');
+        }
+      } else {
+        text = await this.app.vault.cachedRead(file);
+        text = stripImages(text, this.lang);
+      }
     } catch (e) {
-      return this.t('tool.err.readFailed', { msg: e.message });
+      if (isDoc) {
+        return this.t('tool.err.docParseFailed', {
+          path: file.path,
+          msg: e && e.message ? e.message : String(e),
+        });
+      }
+      return this.t('tool.err.readFailed', { msg: e && e.message ? e.message : String(e) });
     }
-    text = stripImages(text, this.lang);
     const offset = Math.max(0, parseInt(args.offset, 10) || 0);
     const cap = Math.max(
       200,
@@ -3883,6 +4090,17 @@ class AiButlerPlugin extends Plugin {
       offset + chunk.length < text.length
         ? this.t('tool.readFile.more', { offset: offset + chunk.length, total: text.length })
         : '';
+    if (isDoc) {
+      return this.t('tool.readFile.docHeader', {
+        path: file.path,
+        info,
+        start: offset,
+        end: offset + chunk.length,
+        total: text.length,
+        chunk,
+        more,
+      });
+    }
     return this.t('tool.readFile.header', {
       path: file.path,
       start: offset,
@@ -4665,4 +4883,4 @@ class AiButlerPlugin extends Plugin {
   }
 }
 
-module.exports = AiButlerPlugin;
+export default AiButlerPlugin;

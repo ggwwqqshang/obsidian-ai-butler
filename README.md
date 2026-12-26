@@ -7,8 +7,10 @@ An AI chat assistant for Obsidian that can read and write your vault and canvase
 - **Conversation sessions** — separate histories, rename/search/export chats, switch or delete sessions, auto-titled from the first message.
 - **Knowledge base tools** — the model looks things up on demand instead of receiving the entire vault:
   - `list_files`, `search_vault`, `read_file`, `read_canvas`, `read_image`, `get_active_context`
+  - `read_file` reads plain text, text-based PDF, and Word (`.docx`/`.docm`) documents; canvas and image files use `read_canvas` / `read_image`
   - `create_card`, `update_card`, `connect_nodes`, `write_note` (can be disabled in settings)
-- **Attachments & vault images** — use the paperclip button in the composer to pick text files (MD, TXT, JSON, CSV, SRT, code, etc.) or images (PNG, JPEG, WebP, GIF, BMP, AVIF, and HEIC/HEIF when the device can decode them) from your device, including files outside the vault. Text files are added to the prompt (up to 80,000 characters each, 6 attachments per message); images are compressed/resized and sent as OpenAI-compatible `image_url` content, so the configured model must support vision. The model can also read images already in the vault by itself: it calls `list_files(ext="image")` and `read_image(path)`, and the plugin attaches the image to the next model turn (up to 4 images per answer).
+- **PDF & Word documents** — attach a PDF (text-based) or Word `.docx`/`.docm` from the device, or let the model read one in the vault with `read_file`; text is extracted locally with bundled PDF.js (`unpdf`) and `fflate`. Legacy `.doc` is not supported (save as `.docx` or PDF); scanned/image-only PDFs have no extractable text and are reported as such instead of being OCR'd.
+- **Attachments & vault images** — use the paperclip button in the composer to pick text files (MD, TXT, JSON, CSV, SRT, code, etc.), PDF/Word documents, or images (PNG, JPEG, WebP, GIF, BMP, AVIF, and HEIC/HEIF when the device can decode them) from your device, including files outside the vault. Text/PDF/Word content is added to the prompt (up to 80,000 characters per attachment, 6 attachments per message); images are compressed/resized and sent as OpenAI-compatible `image_url` content, so the configured model must support vision. The model can also read images already in the vault by itself: it calls `list_files(ext="image")` and `read_image(path)`, and the plugin attaches the image to the next model turn (up to 4 images per answer).
 - **Optional write safety** — confirm AI-initiated writes with a preview dialog, and automatically back up existing notes/canvases to the plugin's `backups` folder before modifying them. Both options can be toggled in settings.
 - **Hybrid search** — keyword search plus semantic search over notes and canvas nodes, with embeddings from any OpenAI-compatible endpoint.
 - **Canvas aware** — reads canvas nodes and edges, places answers on the active canvas (with a picker when multiple canvases are open), and can create or connect cards.
@@ -51,8 +53,8 @@ By default the plugin follows Obsidian's interface language (Chinese or English;
 
 - Open the **AI Butler** view from the ribbon icon, or run **AI Butler: 打开 AI Butler** from the command palette.
 - Type a question and press `Enter` (desktop) or the send button. `Shift+Enter` inserts a new line.
-- Click the **paperclip** button to attach text files or images from the device (including files outside the vault). Attached text is included as context; attached images require a vision-capable model. You can send an image with a question, ask a follow-up, regenerate with the same attachments, or send an image-only message.
-- To ask about an image already in the vault, just mention its file name or ask about images in a folder; the model can call `list_files(ext="image")` and `read_image(path)` to view it, provided the configured model supports vision.
+- Click the **paperclip** button to attach text files, PDF/Word documents, or images from the device (including files outside the vault). Attached text/PDF/Word content is included as context; attached images require a vision-capable model. You can send an image with a question, ask a follow-up, regenerate with the same attachments, or send an image-only message.
+- To ask about a PDF or Word document already in the vault, mention its file name or ask what is in a folder; the model can list documents with `list_files(ext="document")` and read them with `read_file`. For images it can call `list_files(ext="image")` and `read_image(path)` to view them, provided the configured model supports vision.
 - Quick actions: **Summary of current canvas**, **Explain selected card**, **Vault overview**.
 - The header has **session list**, **new session**, **clear current session**, and **settings**. On mobile/tablet these are shown as a labeled four-button touch toolbar. On mobile/tablet, canvas quick actions remember the last canvas and its selected card even when the sidebar has focus.
 - Session list supports live search, renaming a chat, and exporting the current chat to Markdown.
@@ -69,9 +71,10 @@ By default the plugin follows Obsidian's interface language (Chinese or English;
 
 ## Development
 
-Source lives in `src/main.js`; the repository root `main.js` is the release artifact produced by the build script (no bundler or dependencies required):
+Source lives in `src/main.js`; the repository root `main.js` is the release artifact produced by the build script (bundled with esbuild; dependencies are pinned in `package-lock.json`):
 
 ```bash
+npm ci
 npm run build   # regenerate main.js from src/main.js
 npm test        # check i18n key and placeholder parity
 ```
@@ -83,8 +86,11 @@ Files:
 - `styles.css` — styles
 - `manifest.json` — plugin manifest
 - `versions.json` — minimum app version mapping
+- `package.json`, `package-lock.json` — build/test scripts and pinned dependencies
 - `scripts/build.mjs`, `scripts/check-i18n.mjs` — local build and checks
 - `.github/workflows/release.yml` — tag-triggered release workflow with build provenance attestations
+
+Third-party libraries bundled into `main.js` (see their licenses in the respective packages): `unpdf` (MIT, includes a serverless build of Mozilla PDF.js, Apache-2.0), `fflate` (MIT).
 
 ## License
 

@@ -1583,6 +1583,179 @@
   resize: vertical;
 }
 
+/* ---------- Obsidian 1.16+ button style hardening ---------- */
+
+.ai-butler-view button {
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-iconbtn {
+  background-color: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-iconbtn:hover,
+.ai-butler-view button.ai-butler-iconbtn:active {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ai-butler-view button.ai-butler-iconbtn.is-active {
+  background-color: var(--background-modifier-hover);
+  color: var(--interactive-accent);
+}
+
+.ai-butler-view button.ai-butler-chip {
+  background-color: var(--background-secondary);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-chip:hover:not(:disabled) {
+  color: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+}
+
+.ai-butler-view button.ai-butler-suggestion {
+  background-color: var(--background-secondary);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-suggestion:hover {
+  color: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  background-color: var(--background-primary);
+}
+
+.ai-butler-view button.ai-butler-action {
+  background-color: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-action:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ai-butler-view button.ai-butler-sendbtn {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-sendbtn.is-busy {
+  background-color: var(--text-muted);
+}
+
+.ai-butler-view button.ai-butler-attachbtn {
+  background-color: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-attachbtn:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ai-butler-view button.ai-butler-attach-remove {
+  background-color: transparent;
+  color: var(--text-faint);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-attach-remove:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--background-modifier-error);
+}
+
+.ai-butler-view button.ai-butler-session-main {
+  height: auto;
+  min-height: 42px;
+  background-color: transparent;
+  color: var(--text-normal);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-session-main:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.ai-butler-view .ai-butler-session-name {
+  flex-shrink: 0;
+  min-height: 1.3em;
+}
+
+.ai-butler-view .ai-butler-session-meta {
+  flex-shrink: 0;
+}
+
+.ai-butler-view button.ai-butler-session-action {
+  background-color: transparent;
+  color: var(--text-faint);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-session-action:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ai-butler-view button.ai-butler-session-del:hover {
+  color: var(--background-modifier-error);
+}
+
+.ai-butler-view button.ai-butler-ctx-btn {
+  background-color: var(--background-secondary);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-ctx-btn:hover {
+  color: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+}
+
+.ai-butler-view button.ai-butler-ctx-collapse {
+  background-color: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-ctx-collapse:hover {
+  color: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+}
+
+.ai-butler-view button.ai-butler-error-retry {
+  background-color: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: none;
+}
+
+.ai-butler-view button.ai-butler-error-retry:hover {
+  border-color: var(--interactive-accent);
+  color: var(--interactive-accent);
+}
+
+.modal .ai-butler-confirm-btn {
+  box-shadow: none;
+}
+
+.modal .ai-butler-choice-btn {
+  background-color: var(--background-secondary);
+  color: var(--text-normal);
+  box-shadow: none;
+}
+
+.modal .ai-butler-choice-btn:hover {
+  border-color: var(--interactive-accent);
+  background-color: var(--background-modifier-hover);
+}
+
 /* ---------- Mobile / tablet touch layout ---------- */
 
 body.is-mobile .ai-butler-header {
