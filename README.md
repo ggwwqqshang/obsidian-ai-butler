@@ -6,9 +6,9 @@ An AI chat assistant for Obsidian that can read and write your vault and canvase
 
 - **Conversation sessions** — separate histories, rename/search/export chats, switch or delete sessions, auto-titled from the first message.
 - **Knowledge base tools** — the model looks things up on demand instead of receiving the entire vault:
-  - `list_files`, `search_vault`, `read_file`, `read_canvas`, `get_active_context`
+  - `list_files`, `search_vault`, `read_file`, `read_canvas`, `read_image`, `get_active_context`
   - `create_card`, `update_card`, `connect_nodes`, `write_note` (can be disabled in settings)
-- **Attachments & images** — use the paperclip button in the composer to pick text files (MD, TXT, JSON, CSV, SRT, code, etc.) or images (PNG, JPEG, WebP, GIF, BMP, AVIF, and HEIC/HEIF when the device can decode them) from your device, including files outside the vault. Text files are added to the prompt (up to 80,000 characters each, 6 attachments per message); images are compressed/resized and sent as OpenAI-compatible `image_url` content, so the configured model must support vision.
+- **Attachments & vault images** — use the paperclip button in the composer to pick text files (MD, TXT, JSON, CSV, SRT, code, etc.) or images (PNG, JPEG, WebP, GIF, BMP, AVIF, and HEIC/HEIF when the device can decode them) from your device, including files outside the vault. Text files are added to the prompt (up to 80,000 characters each, 6 attachments per message); images are compressed/resized and sent as OpenAI-compatible `image_url` content, so the configured model must support vision. The model can also read images already in the vault by itself: it calls `list_files(ext="image")` and `read_image(path)`, and the plugin attaches the image to the next model turn (up to 4 images per answer).
 - **Optional write safety** — confirm AI-initiated writes with a preview dialog, and automatically back up existing notes/canvases to the plugin's `backups` folder before modifying them. Both options can be toggled in settings.
 - **Hybrid search** — keyword search plus semantic search over notes and canvas nodes, with embeddings from any OpenAI-compatible endpoint.
 - **Canvas aware** — reads canvas nodes and edges, places answers on the active canvas (with a picker when multiple canvases are open), and can create or connect cards.
@@ -52,6 +52,7 @@ By default the plugin follows Obsidian's interface language (Chinese or English;
 - Open the **AI Butler** view from the ribbon icon, or run **AI Butler: 打开 AI Butler** from the command palette.
 - Type a question and press `Enter` (desktop) or the send button. `Shift+Enter` inserts a new line.
 - Click the **paperclip** button to attach text files or images from the device (including files outside the vault). Attached text is included as context; attached images require a vision-capable model. You can send an image with a question, ask a follow-up, regenerate with the same attachments, or send an image-only message.
+- To ask about an image already in the vault, just mention its file name or ask about images in a folder; the model can call `list_files(ext="image")` and `read_image(path)` to view it, provided the configured model supports vision.
 - Quick actions: **Summary of current canvas**, **Explain selected card**, **Vault overview**.
 - The header has **session list**, **new session**, **clear current session**, and **settings**. On mobile/tablet these are shown as a labeled four-button touch toolbar. On mobile/tablet, canvas quick actions remember the last canvas and its selected card even when the sidebar has focus.
 - Session list supports live search, renaming a chat, and exporting the current chat to Markdown.
