@@ -27,24 +27,27 @@ const ATTACH_TEXT_EXT = new Set([
 
 const ATTACH_IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif']);
 const MAX_ATTACHMENTS = 6;
+const MAX_TOOL_IMAGES = 4;
 const MAX_ATTACH_TEXT_CHARS = 80000;
 const MAX_ATTACH_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_ATTACH_IMAGE_BYTES = 25 * 1024 * 1024;
 
 const DEFAULT_SYSTEM_ZH = `你是这个 Obsidian 仓库的 AI Butler。
-你能看到一份仓库目录索引，并且可以调用工具访问仓库：list_files、search_vault、read_file、read_canvas、get_active_context。
+你能看到一份仓库目录索引，并且可以调用工具访问仓库：list_files、search_vault、read_file、read_canvas、get_active_context、read_image。
 search_vault 支持 hybrid（关键词+语义）、keyword、semantic 三种模式；找概念时优先用 hybrid 或 semantic。
 回答前先用工具查证，不要凭记忆猜仓库内容；引用时写明文件路径或卡片文字。
 用户问画布时，用 read_canvas 看节点与连线；需要某个节点的全文时，用 read_canvas 并传 node_id。
+用户问仓库里的图片时，先用 list_files（ext 传 image）找到图片路径，再调用 read_image 读取图片内容；不要假装看过没有读取的图片。
 如果用户明确要求你修改仓库，你可以调用写工具：create_card、update_card、connect_nodes、write_note；写入前确认用户意图，写入后在回答里说明改了哪个文件或哪张卡。
 先直接回答当前问题，再给最多 3 条值得注意的补充，不要长篇跑题。
 用中文回答，除非用户用其他语言。`;
 
 const DEFAULT_SYSTEM_EN = `You are AI Butler for this Obsidian vault.
-You can see a compact vault directory index and can call tools to access the vault: list_files, search_vault, read_file, read_canvas, get_active_context.
+You can see a compact vault directory index and can call tools to access the vault: list_files, search_vault, read_file, read_canvas, get_active_context, read_image.
 search_vault supports hybrid (keyword + semantic), keyword, and semantic modes; prefer hybrid or semantic when looking for concepts.
 Verify with tools before answering instead of guessing from memory; when citing, include the file path or card text.
 When the user asks about a canvas, use read_canvas to inspect nodes and edges; to read the full text of one node, call read_canvas with node_id.
+When the user asks about an image in the vault, first use list_files (with ext="image") to find the image path, then call read_image to view it; never pretend to have seen an image you did not read.
 If the user explicitly asks you to modify the vault, you may call write tools: create_card, update_card, connect_nodes, write_note; confirm intent before writing, and explain which file or card changed in your reply.
 Answer the current question directly first, then add at most 3 notable follow-up points; avoid long digressions.
 Reply in the user's language.`;
@@ -250,7 +253,7 @@ const I18N = {
     'notice.indexRefreshFailed': '刷新目录索引失败：{msg}',
     'index.title': '# 仓库目录索引',
     'index.summary': '共有 {files} 个文件：文本/画布 {text} 个，非文本 {other} 个。',
-    'index.guide': '这里只有目录；需要内容时调用工具：search_vault（关键词+语义搜索）、read_file（读文本）、read_canvas（读画布）、list_files（列文件）、get_active_context（当前选中的画布卡片）。',
+    'index.guide': '这里只有目录；需要内容时调用工具：search_vault（关键词+语义搜索）、read_file（读文本）、read_canvas（读画布）、read_image（读仓库图片）、list_files（列文件）、get_active_context（当前选中的画布卡片）。',
     'index.textHeading': '## 文本与画布',
     'index.textHeadingCompact': '## 文本与画布（按目录汇总）',
     'index.compactNote': '仓库较大：下面把路径按目录聚合显示，没有遗漏目录；需要具体文件时调用 list_files（传 folder）或 search_vault。',
@@ -268,7 +271,7 @@ const I18N = {
     'outline.truncated': '\n…[概览已截断，可对具体节点用 node_id 读取]',
     'tool.listFiles.desc': '列出仓库文件，可按目录前缀和扩展名过滤。',
     'tool.listFiles.folder': '目录前缀，例如 笔记/STM32',
-    'tool.listFiles.ext': '扩展名，例如 md 或 canvas',
+    'tool.listFiles.ext': '扩展名，例如 md、canvas 或 image（所有图片）',
     'tool.listFiles.limit': '最多返回多少个，默认 120',
     'tool.search.desc': '搜索仓库文本和画布节点文字。mode 可选 hybrid（默认，关键词+语义）、keyword、semantic；画布结果会标出 [node id]。',
     'tool.search.mode': '搜索模式：hybrid（默认）、keyword、semantic',
@@ -281,6 +284,8 @@ const I18N = {
     'tool.readCanvas.path': '画布文件路径',
     'tool.readCanvas.nodeId': '可选，只看这个节点',
     'tool.getActive.desc': '返回当前打开的文件路径，以及画布上选中的节点文字。',
+    'tool.readImage.desc': '从仓库读取一张图片，作为视觉输入附在后续消息中，让你能真正看到图片内容。仅在用户询问仓库里的图片或需要查看图片时使用；先用 list_files（ext=image）找到路径。支持 png/jpg/jpeg/webp/gif/bmp/avif。',
+    'tool.readImage.path': '仓库内图片路径，例如 附件/截图.png',
     'tool.createCard.desc': '在画布上新建一张文本卡片。仅在用户明确要求写入时使用。不传 canvas 则用当前画布。',
     'tool.createCard.canvas': '画布路径，可选',
     'tool.createCard.text': '卡片文字',
@@ -320,6 +325,13 @@ const I18N = {
     'tool.err.canvasParseFailed': '画布 JSON 解析失败',
     'tool.err.parentNotFound': '找不到父节点 {id}',
     'tool.err.nodeNotFoundSimple': '找不到节点 {id}',
+    'tool.err.imageNotFound': 'ERROR: 找不到图片 {path}',
+    'tool.err.notImage': 'ERROR: {path} 不是支持的图片文件。',
+    'tool.err.imageTooLarge': 'ERROR: 图片过大：{path}',
+    'tool.err.imageReadFailed': 'ERROR: 读取图片失败：{msg}',
+    'tool.err.imageLimit': 'ERROR: 本次回答最多读取 {count} 张图片。',
+    'tool.image.loaded': '已读取图片 {path}（{w}×{h}）。图片会在下一条消息中作为视觉输入附上。',
+    'tool.image.followup': '以下是工具读取到并附上的仓库图片，请结合图片内容继续回答：{names}',
     'tool.err.requestFailed': '请求失败：{msg}',
     'tool.err.modelNotJson': '模型返回不是合法 JSON',
     'tool.err.timeout': '请求超时（{seconds} 秒）',
@@ -550,7 +562,7 @@ const I18N = {
     'notice.indexRefreshFailed': 'Failed to refresh vault index: {msg}',
     'index.title': '# Vault directory index',
     'index.summary': '{files} files total: {text} text/canvas, {other} non-text.',
-    'index.guide': 'This is only a directory. Call tools when you need content: search_vault (keyword + semantic search), read_file (read text), read_canvas (read canvas), list_files (list files), get_active_context (currently selected canvas card).',
+    'index.guide': 'This is only a directory. Call tools when you need content: search_vault (keyword + semantic search), read_file (read text), read_canvas (read canvas), read_image (view vault images), list_files (list files), get_active_context (currently selected canvas card).',
     'index.textHeading': '## Text & canvases',
     'index.textHeadingCompact': '## Text & canvases (grouped by folder)',
     'index.compactNote': 'Large vault: paths below are grouped by folder without omitting any folder. Call list_files with a folder or search_vault to find specific files.',
@@ -568,7 +580,7 @@ const I18N = {
     'outline.truncated': '\n…[Overview truncated. Use node_id to read a specific node.]',
     'tool.listFiles.desc': 'List vault files, optionally filtered by folder prefix and extension.',
     'tool.listFiles.folder': 'Folder prefix, e.g. Notes/STM32',
-    'tool.listFiles.ext': 'Extension, e.g. md or canvas',
+    'tool.listFiles.ext': 'Extension, e.g. md, canvas, or image (all images)',
     'tool.listFiles.limit': 'Maximum number of files to return (default 120)',
     'tool.search.desc': 'Search vault text and canvas node text. mode can be hybrid (default, keyword + semantic), keyword, or semantic; canvas results include [node id].',
     'tool.search.mode': 'Search mode: hybrid (default), keyword, or semantic',
@@ -581,6 +593,8 @@ const I18N = {
     'tool.readCanvas.path': 'Canvas file path',
     'tool.readCanvas.nodeId': 'Optional: read only this node',
     'tool.getActive.desc': 'Return the current active file path and the text of selected canvas nodes.',
+    'tool.readImage.desc': 'Read an image file from the vault and attach it as visual input in the following message so you can actually see it. Use only when the user asks about a vault image or you need to view one; find paths first with list_files (ext=image). Supports png/jpg/jpeg/webp/gif/bmp/avif.',
+    'tool.readImage.path': 'Vault-relative image path, e.g. attachments/screenshot.png',
     'tool.createCard.desc': 'Create a new text card on a canvas. Use only when the user explicitly asks to write. Uses the current canvas if canvas is omitted.',
     'tool.createCard.canvas': 'Canvas path (optional)',
     'tool.createCard.text': 'Card text',
@@ -620,6 +634,13 @@ const I18N = {
     'tool.err.canvasParseFailed': 'Failed to parse canvas JSON',
     'tool.err.parentNotFound': 'Parent node not found: {id}',
     'tool.err.nodeNotFoundSimple': 'Node not found: {id}',
+    'tool.err.imageNotFound': 'ERROR: image not found: {path}',
+    'tool.err.notImage': 'ERROR: {path} is not a supported image file.',
+    'tool.err.imageTooLarge': 'ERROR: image is too large: {path}',
+    'tool.err.imageReadFailed': 'ERROR: failed to read image: {msg}',
+    'tool.err.imageLimit': 'ERROR: at most {count} images can be read per answer.',
+    'tool.image.loaded': 'Loaded image {path} ({w}×{h}). The image will be attached as visual input in the next message.',
+    'tool.image.followup': 'Here are the vault image(s) loaded by the tool. Continue and answer using the image content: {names}',
     'tool.err.requestFailed': 'Request failed: {msg}',
     'tool.err.modelNotJson': 'Model response is not valid JSON',
     'tool.err.timeout': 'Request timed out after {seconds}s',
@@ -2967,6 +2988,8 @@ class AiButlerPlugin extends Plugin {
       cancel: null,
       onAbort: null,
       timeoutMs: seconds * 1000,
+      images: [],
+      imageCount: 0,
     };
     this.activeRun = run;
     return run;
@@ -3456,6 +3479,20 @@ class AiButlerPlugin extends Plugin {
           parameters: { type: 'object', properties: {}, required: [] },
         },
       },
+      {
+        type: 'function',
+        function: {
+          name: 'read_image',
+          description: this.t('tool.readImage.desc'),
+          parameters: {
+            type: 'object',
+            properties: {
+              path: { type: 'string', description: this.t('tool.readImage.path') },
+            },
+            required: ['path'],
+          },
+        },
+      },
     ];
 
     if (this.settings.allowWrites !== false) {
@@ -3540,7 +3577,7 @@ class AiButlerPlugin extends Plugin {
     return tools;
   }
 
-  async executeTool(name, argsJson) {
+  async executeTool(name, argsJson, run) {
     let args = {};
     try {
       args = argsJson ? JSON.parse(argsJson) : {};
@@ -3579,6 +3616,9 @@ class AiButlerPlugin extends Plugin {
         case 'get_active_context':
           out = await this.toolGetActiveContext(args);
           break;
+        case 'read_image':
+          out = await this.toolReadImage(args, run);
+          break;
         case 'create_card':
           out = await this.toolCreateCard(args);
           break;
@@ -3607,12 +3647,17 @@ class AiButlerPlugin extends Plugin {
 
   async toolListFiles(args) {
     const folder = normalizePath(args.folder || '').replace(/\/+$/, '');
-    const ext = String(args.ext || '').replace(/^\./, '').toLowerCase();
+    const extRaw = String(args.ext || '').replace(/^\./, '').toLowerCase();
+    const ext = extRaw === 'images' || extRaw === 'img' ? 'image' : extRaw;
+    const imageFilter = ext === 'image';
     const limit = Math.max(1, Math.min(500, parseInt(args.limit, 10) || 120));
     const files = this.app.vault.getFiles().filter((f) => !this.isHidden(f.path));
     const filtered = files.filter((f) => {
       if (folder && !(f.path === folder || f.path.startsWith(folder + '/'))) return false;
-      if (ext && f.extension.toLowerCase() !== ext) return false;
+      if (ext) {
+        const fext = f.extension.toLowerCase();
+        if (imageFilter ? !ATTACH_IMAGE_EXT.has(fext) : fext !== ext) return false;
+      }
       return true;
     });
     const lines = filtered.slice(0, limit).map((f) => `${f.path} (${sizeLabel(f.stat.size)})`);
@@ -3887,6 +3932,54 @@ class AiButlerPlugin extends Plugin {
       this.settings.maxToolResultChars,
       this.lang
     );
+  }
+
+  async toolReadImage(args, run) {
+    const rawPath = String(args.path || '').trim();
+    const file = this.findFile(rawPath);
+    if (!file || this.isHidden(file.path)) {
+      return this.t('tool.err.imageNotFound', { path: rawPath || '?' });
+    }
+    const ext = file.extension.toLowerCase();
+    if (!ATTACH_IMAGE_EXT.has(ext)) {
+      return this.t('tool.err.notImage', { path: file.path });
+    }
+    if (!run) return this.t('tool.err.imageReadFailed', { msg: 'no active run' });
+    if ((run.imageCount || 0) >= MAX_TOOL_IMAGES) {
+      return this.t('tool.err.imageLimit', { count: MAX_TOOL_IMAGES });
+    }
+    if (file.stat && file.stat.size > MAX_ATTACH_IMAGE_BYTES) {
+      return this.t('tool.err.imageTooLarge', { path: file.path });
+    }
+    const mimeMap = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      gif: 'image/gif',
+      bmp: 'image/bmp',
+      avif: 'image/avif',
+      heic: 'image/heic',
+      heif: 'image/heif',
+    };
+    const mime = mimeMap[ext] || 'image/png';
+    try {
+      const buffer = await this.app.vault.readBinary(file);
+      const blob = new Blob([buffer], { type: mime });
+      const prepared = await prepareImageAttachment(blob);
+      if (!Array.isArray(run.images)) run.images = [];
+      run.images.push({ name: file.path, ...prepared });
+      run.imageCount = (run.imageCount || 0) + 1;
+      return this.t('tool.image.loaded', {
+        path: file.path,
+        w: prepared.width,
+        h: prepared.height,
+      });
+    } catch (e) {
+      return this.t('tool.err.imageReadFailed', {
+        msg: e && e.message ? e.message : String(e),
+      });
+    }
   }
 
   async toolGetActiveContext() {
@@ -4353,12 +4446,23 @@ class AiButlerPlugin extends Plugin {
           if (handlers.onTool) {
             handlers.onTool(tc.name, tc.args || '{}', round + 1, maxRounds);
           }
-          const out = await this.executeTool(tc.name, tc.args || '{}');
+          const out = await this.executeTool(tc.name, tc.args || '{}', activeRun);
           if (activeRun.aborted) {
             handlers.onDone(true);
             return;
           }
           messages.push({ role: 'tool', tool_call_id: tc.id, content: out });
+        }
+        if (activeRun.images && activeRun.images.length) {
+          const imgs = activeRun.images.splice(0);
+          const names = imgs.map((img) => img.name).join(', ');
+          messages.push({
+            role: 'user',
+            content: [
+              { type: 'text', text: this.t('tool.image.followup', { names }) },
+              ...imgs.map((img) => ({ type: 'image_url', image_url: { url: img.dataUrl } })),
+            ],
+          });
         }
         if (res.content && res.content.trim()) handlers.onDelta('\n\n');
         continue;
