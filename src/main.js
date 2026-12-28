@@ -108,7 +108,7 @@ const I18N = {
     'attach.truncated': '已截断',
     'attach.imageLabel': '图片',
     'attach.visionNote': '图片会发送给当前模型，需要模型支持视觉（image_url）',
-    'input.placeholder': '问点什么…',
+    'input.placeholder': '问点什么… 输入 / 用技能',
     'hint.mobile': '点右下角发送',
     'hint.desktop': 'Enter 发送 · Shift+Enter 换行',
     'send.label': '发送',
@@ -161,6 +161,7 @@ const I18N = {
     'error.retry': '重试',
     'status.generating': '生成中…',
     'status.thinking': '思考中…',
+    'status.askingUser': '等待你的回答…',
     'status.tool': '调用工具：{name} {args}',
     'status.toolRound': '调用工具（{round}/{max}）：{name} {args}',
     'status.noContent': '模型没有返回内容',
@@ -376,6 +377,34 @@ const I18N = {
     'tool.note.overwrote': '已覆盖 {path}',
     'tool.note.created': '已创建 {path}',
     'tool.roundLimit': '（系统提示：工具调用轮数已达上限，请停止调用工具，直接根据已获得的信息给出最终回答。）',
+    'skills.promptIntro': '## 可用 Skills\n以下技能存放在仓库里，是可复用的工作流。当任务明显符合某条技能的描述，或用户用 /技能名 指定时，先用 read_skill 工具读取完整指令，再严格照做；只有真正读过才能说使用了该技能。技能文件夹里的参考文件可用 read_file 读取。\n{list}',
+    'skills.active': '## 当前启用的技能：{name}\n技能文件夹：{dir}\n---\n{body}\n---\n需要读取技能文件夹里的参考文件时，用 read_file 传入它的仓库路径（例如 {dir}/参考.md）。',
+    'skills.chipTitle': '本条消息调用了技能',
+    'ask.promptIntro': '## 向用户提问（ask_user）\n当需求含糊、答案会改变做法或方向时（例如选哪个方案、范围和边界、偏好 A 还是 B），调用 ask_user 工具提出 1–3 个简短问题，每个问题给 2–4 个具体选项（label 加一句 description）；需要多选时设 multiple: true。用户也可以自己输入答案。不要为小事提问，也不要一次问太多；能查证的事实自己查。',
+    'tool.readSkill.desc': '读取一个仓库技能的完整指令（SKILL.md 正文）。技能清单见系统提示的 Skills 小节；当任务匹配某条技能描述或用户用 /技能名 指定时调用。',
+    'tool.readSkill.name': '技能名称（技能清单里的 name）',
+    'tool.readSkill.notFound': 'ERROR: 找不到技能 {name}。可用技能：{list}',
+    'tool.readSkill.header': '# Skill: {name}\n技能文件夹：{dir}\n说明：{description}\n---\n{body}\n---\n（技能文件夹里的参考文件可用 read_file 读取，路径以 {dir}/ 开头。）',
+    'tool.ask.desc': '当需求含糊、答案会改变做法或方向时，向用户提出 1–3 个带选项的问题并等待回答。仅在确实需要用户拍板时使用；用户点击选项或自行输入后，工具会返回用户的回答。',
+    'tool.ask.questions': '问题列表（1–3 个）',
+    'tool.ask.header': '可选的短标签，例如「范围」「风格」',
+    'tool.ask.question': '问题正文，尽量简短明确',
+    'tool.ask.options': '2–4 个具体选项；用户也可以自己输入答案',
+    'tool.ask.optionLabel': '选项标题（简短）',
+    'tool.ask.optionDesc': '可选的选项说明',
+    'tool.ask.multiple': 'true 表示可多选，默认单选',
+    'tool.ask.result': '用户已回答你的问题：{pairs}。现在可以基于这些回答继续。',
+    'tool.ask.dismissed': '用户跳过了提问，没有回答。请根据已有信息继续，或换一种方式用文字提问。',
+    'tool.ask.cancelled': '提问被取消了（用户停止了生成）。',
+    'tool.err.askNoQuestions': 'ERROR: questions 不能为空，每个问题至少要有 question 文字。',
+    'question.title': 'AI 想请你确认',
+    'question.intro': '点选选项，或在下面输入自己的回答；全部回答后提交。',
+    'question.multiple': '可多选',
+    'question.customPlaceholder': '或输入自己的回答…',
+    'question.submit': '提交回答',
+    'question.cancel': '跳过',
+    'settings.skillsFolder': 'Skills 目录',
+    'settings.skillsFolderDesc': '存放 SKILL.md 技能的仓库目录：每个技能一个子文件夹（<目录>/<技能名>/SKILL.md，frontmatter 写 name 和 description）。默认 AI Butler/skills。',
     'note.filenamePrefix': '回答',
   },
   en: {
@@ -427,7 +456,7 @@ const I18N = {
     'attach.truncated': 'truncated',
     'attach.imageLabel': 'Image',
     'attach.visionNote': 'Images are sent to the current model and require vision support (image_url)',
-    'input.placeholder': 'Ask something…',
+    'input.placeholder': 'Ask something… Type / for a skill',
     'hint.mobile': 'Tap Send at bottom right',
     'hint.desktop': 'Enter to send · Shift+Enter for a new line',
     'send.label': 'Send',
@@ -480,6 +509,7 @@ const I18N = {
     'error.retry': 'Retry',
     'status.generating': 'Generating…',
     'status.thinking': 'Thinking…',
+    'status.askingUser': 'Waiting for your answer…',
     'status.tool': 'Calling tool: {name} {args}',
     'status.toolRound': 'Calling tool ({round}/{max}): {name} {args}',
     'status.noContent': 'The model returned no content',
@@ -695,6 +725,34 @@ const I18N = {
     'tool.note.overwrote': 'Overwrote {path}',
     'tool.note.created': 'Created {path}',
     'tool.roundLimit': '(System note: tool-call round limit reached. Stop calling tools and answer directly using the information you already have.)',
+    'skills.promptIntro': '## Available skills\nThese skills live in the vault as reusable workflows. When a task clearly matches a skill description, or the user names one with /skill-name, call the read_skill tool first to load its full instructions and follow them strictly; only say you used a skill if you actually read it. Supporting files in the skill folder can be read with read_file.\n{list}',
+    'skills.active': '## Active skill: {name}\nSkill folder: {dir}\n---\n{body}\n---\nTo read supporting files in this skill folder, call read_file with their vault path (for example {dir}/reference.md).',
+    'skills.chipTitle': 'Skill invoked by this message',
+    'ask.promptIntro': '## Asking the user (ask_user)\nWhen a request is ambiguous and the answer would change the approach or direction (for example which option to pick, scope and boundaries, preference A vs B), call the ask_user tool with 1–3 short questions, each with 2–4 concrete options (a label plus a one-line description); set multiple: true for multi-select. The user can also type their own answer. Do not ask about trivial details or ask too many at once; verify facts you can check yourself.',
+    'tool.readSkill.desc': 'Load the full instructions (SKILL.md body) of a vault skill. The skill list is in the Skills section of the system prompt; call this when a task matches a skill description or the user names one with /skill-name.',
+    'tool.readSkill.name': 'Skill name (from the skill list)',
+    'tool.readSkill.notFound': 'ERROR: skill not found: {name}. Available skills: {list}',
+    'tool.readSkill.header': '# Skill: {name}\nSkill folder: {dir}\nDescription: {description}\n---\n{body}\n---\n(Supporting files in the skill folder can be read with read_file using paths starting with {dir}/.)',
+    'tool.ask.desc': 'Ask the user 1–3 questions with options when a request is ambiguous and the answer would change the approach or direction, then wait for the answers. Use only when the user really needs to decide; the tool returns the answers after the user clicks options or types their own.',
+    'tool.ask.questions': 'List of questions (1–3)',
+    'tool.ask.header': 'Optional short label, e.g. Scope or Style',
+    'tool.ask.question': 'Question text; keep it short and clear',
+    'tool.ask.options': '2–4 concrete options; the user can also type their own answer',
+    'tool.ask.optionLabel': 'Option label (short)',
+    'tool.ask.optionDesc': 'Optional option description',
+    'tool.ask.multiple': 'true for multi-select; single-select by default',
+    'tool.ask.result': "User has answered your questions: {pairs}. You can now continue with the user's answers in mind.",
+    'tool.ask.dismissed': 'The user skipped the questions without answering. Continue with what you know, or ask again in plain text.',
+    'tool.ask.cancelled': 'The questions were cancelled (the user stopped generation).',
+    'tool.err.askNoQuestions': 'ERROR: questions is empty; each question needs question text.',
+    'question.title': 'AI has a question for you',
+    'question.intro': 'Pick an option, or type your own answer below; submit after answering all questions.',
+    'question.multiple': 'Select all that apply',
+    'question.customPlaceholder': 'Or type your own answer…',
+    'question.submit': 'Submit answers',
+    'question.cancel': 'Skip',
+    'settings.skillsFolder': 'Skills folder',
+    'settings.skillsFolderDesc': 'Vault folder that holds SKILL.md skills: one subfolder per skill (<folder>/<skill-name>/SKILL.md, with name and description in the frontmatter). Default: AI Butler/skills.',
     'note.filenamePrefix': 'Answer',
   },
 };
@@ -751,6 +809,7 @@ const DEFAULT_SETTINGS = {
   backupWrites: true,
   requestTimeout: 120,
   noteFolder: 'AI Butler',
+  skillsFolder: 'AI Butler/skills',
   embeddingBaseUrl: 'https://opencode.ai/inference/go/openai/v1',
   embeddingModel: 'qwen3-embedding-8b',
   embeddingApiKey: '',
@@ -1114,6 +1173,95 @@ function serializeCanvasOutline(raw, maxChars, lang) {
   return out;
 }
 
+function parseSkillMarkdown(raw, fallbackName) {
+  const text = String(raw || '').replace(/\r\n?/g, '\n');
+  const fm = {};
+  let body = text;
+  if (text.startsWith('---')) {
+    const lines = text.split('\n');
+    if (lines[0].trim() === '---') {
+      let end = -1;
+      for (let i = 1; i < lines.length; i++) {
+        if (lines[i].trim() === '---') {
+          end = i;
+          break;
+        }
+      }
+      if (end > 0) {
+        let i = 1;
+        while (i < end) {
+          const line = lines[i];
+          const m = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+          if (!m) {
+            i++;
+            continue;
+          }
+          const key = m[1].trim().toLowerCase();
+          let val = m[2].trim();
+          i++;
+          if (/^[|>][+-]?$/.test(val)) {
+            const fold = val.startsWith('>');
+            const parts = [];
+            while (i < end && (/^\s+/.test(lines[i]) || lines[i].trim() === '')) {
+              parts.push(lines[i].trim());
+              i++;
+            }
+            while (parts.length && parts[parts.length - 1] === '') parts.pop();
+            val = fold ? parts.join(' ').replace(/\s+/g, ' ').trim() : parts.join('\n').trim();
+          } else if (
+            (val.startsWith('"') && val.endsWith('"')) ||
+            (val.startsWith("'") && val.endsWith("'"))
+          ) {
+            val = val.slice(1, -1);
+          }
+          if (key) fm[key] = val;
+        }
+        body = lines.slice(end + 1).join('\n');
+      }
+    }
+  }
+  body = body.trim();
+  const folder = String(fallbackName || '').trim();
+  let name = String(fm.name || '').trim() || folder || 'skill';
+  name = name.replace(/^\/+/, '').replace(/\s+/g, '-');
+  let description = String(fm.description || '').replace(/\s+/g, ' ').trim();
+  if (!description || description === '|' || description === '>') {
+    const firstLine = body
+      .split('\n')
+      .map((l) => l.replace(/^[#>*\-\s]+/, '').trim())
+      .find((l) => l);
+    description = (firstLine || '').slice(0, 160);
+  }
+  return { name, description, body };
+}
+
+function normalizeQuestionArgs(args) {
+  const list = args && Array.isArray(args.questions) ? args.questions : [];
+  const questions = [];
+  for (const q of list.slice(0, 4)) {
+    if (!q || typeof q !== 'object') continue;
+    const question = String(q.question || '').trim();
+    if (!question) continue;
+    const header = String(q.header || '').trim().slice(0, 60);
+    const rawOpts = Array.isArray(q.options) ? q.options : [];
+    const options = [];
+    for (const o of rawOpts.slice(0, 8)) {
+      if (o === null || o === undefined) continue;
+      const label = (typeof o === 'string' ? o : String(o.label || '')).trim();
+      if (!label) continue;
+      const description = typeof o === 'string' ? '' : String(o.description || '').trim();
+      options.push({ label: label.slice(0, 200), description: description.slice(0, 400) });
+    }
+    questions.push({
+      header,
+      question: question.slice(0, 1000),
+      options,
+      multiple: !!q.multiple,
+    });
+  }
+  return questions;
+}
+
 class ButlerView extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -1128,6 +1276,10 @@ class ButlerView extends ItemView {
     this.errorState = null;
     this.sessionQuery = '';
     this.pendingAttachments = [];
+    this.slashItems = [];
+    this.slashIndex = 0;
+    this.slashToken = null;
+    this.pendingQuestion = null;
   }
 
   getViewType() {
@@ -1150,6 +1302,9 @@ class ButlerView extends ItemView {
     this.renderShell();
     this.renderMessages();
     this.updateBadge(this.plugin.snapshot ? this.plugin.snapshot.meta : null);
+    if (this.plugin && typeof this.plugin.loadSkills === 'function') {
+      this.plugin.loadSkills().catch(() => {});
+    }
   }
 
   renderShell() {
@@ -1240,8 +1395,39 @@ class ButlerView extends ItemView {
     });
     this.inputEl = inputWrap.createEl('textarea', { cls: 'ai-butler-input' });
     this.inputEl.placeholder = this.t('input.placeholder');
-    this.inputEl.addEventListener('input', () => this.resizeInput());
+    this.inputEl.addEventListener('input', () => {
+      this.resizeInput();
+      this.updateSlashMenu();
+    });
+    this.inputEl.addEventListener('click', () => this.updateSlashMenu());
+    this.inputEl.addEventListener('blur', () => this.hideSlashMenu());
     this.inputEl.addEventListener('keydown', (e) => {
+      if (this.isSlashOpen()) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          this.slashIndex = (this.slashIndex + 1) % this.slashItems.length;
+          this.renderSlashMenu();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          this.slashIndex =
+            (this.slashIndex - 1 + this.slashItems.length) % this.slashItems.length;
+          this.renderSlashMenu();
+          return;
+        }
+        if (e.key === 'Tab' || (e.key === 'Enter' && !e.isComposing)) {
+          e.preventDefault();
+          const skill = this.slashItems[this.slashIndex];
+          if (skill) this.applySlashSkill(skill);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.hideSlashMenu();
+          return;
+        }
+      }
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !Platform.isMobile) {
         e.preventDefault();
         this.onSend();
@@ -1252,6 +1438,10 @@ class ButlerView extends ItemView {
     this.sendBtn.type = 'button';
     this.updateSendButton(false);
     this.renderAttachBar();
+    this.slashMenuEl = composer.createDiv({ cls: 'ai-butler-slash-menu is-hidden' });
+    this.slashItems = [];
+    this.slashIndex = 0;
+    this.slashToken = null;
 
     const statusRow = composer.createDiv({ cls: 'ai-butler-statusbar' });
     this.statusEl = statusRow.createSpan({ cls: 'ai-butler-status' });
@@ -1272,6 +1462,238 @@ class ButlerView extends ItemView {
     const next = Math.min(this.inputEl.scrollHeight || 40, max);
     this.inputEl.style.height = next + 'px';
     this.inputEl.style.overflowY = (this.inputEl.scrollHeight || 0) > max ? 'auto' : 'hidden';
+  }
+
+  isSlashOpen() {
+    return !!(
+      this.slashMenuEl &&
+      !this.slashMenuEl.classList.contains('is-hidden') &&
+      this.slashItems.length
+    );
+  }
+
+  hideSlashMenu() {
+    if (this.slashMenuEl) {
+      this.slashMenuEl.empty();
+      this.slashMenuEl.addClass('is-hidden');
+    }
+    this.slashItems = [];
+    this.slashIndex = 0;
+    this.slashToken = null;
+  }
+
+  updateSlashMenu() {
+    if (!this.inputEl || !this.slashMenuEl) return;
+    if (this.busy) {
+      this.hideSlashMenu();
+      return;
+    }
+    const pos =
+      typeof this.inputEl.selectionStart === 'number'
+        ? this.inputEl.selectionStart
+        : this.inputEl.value.length;
+    const before = this.inputEl.value.slice(0, pos);
+    const slash = before.lastIndexOf('/');
+    if (slash < 0) {
+      this.hideSlashMenu();
+      return;
+    }
+    const prefix = before.slice(0, slash);
+    const query = before.slice(slash + 1);
+    if (prefix.trim() !== '' || /\s/.test(query)) {
+      this.hideSlashMenu();
+      return;
+    }
+    const skills = Array.isArray(this.plugin.skills) ? this.plugin.skills : [];
+    const q = query.toLowerCase();
+    const items = skills
+      .filter((s) => {
+        if (!q) return true;
+        return (
+          String(s.name || '').toLowerCase().includes(q) ||
+          String(s.id || '').toLowerCase().includes(q) ||
+          String(s.description || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const an = String(a.name).toLowerCase().startsWith(q) ? 0 : 1;
+        const bn = String(b.name).toLowerCase().startsWith(q) ? 0 : 1;
+        return an - bn || String(a.name).localeCompare(String(b.name));
+      })
+      .slice(0, 20);
+    if (!items.length) {
+      this.hideSlashMenu();
+      return;
+    }
+    this.slashItems = items;
+    this.slashIndex = Math.min(this.slashIndex, items.length - 1);
+    this.slashToken = { start: slash, end: pos, query };
+    this.renderSlashMenu();
+  }
+
+  renderSlashMenu() {
+    if (!this.slashMenuEl) return;
+    const box = this.slashMenuEl;
+    box.empty();
+    this.slashItems.forEach((skill, i) => {
+      const row = box.createDiv({
+        cls: 'ai-butler-slash-item' + (i === this.slashIndex ? ' is-active' : ''),
+      });
+      row.setAttr('role', 'option');
+      row.setAttr('aria-selected', i === this.slashIndex ? 'true' : 'false');
+      row.createDiv({ cls: 'ai-butler-slash-name', text: '/' + skill.name });
+      if (skill.description) {
+        row.createDiv({ cls: 'ai-butler-slash-desc', text: skill.description });
+      }
+      row.onmousedown = (e) => {
+        e.preventDefault();
+        this.applySlashSkill(skill);
+      };
+    });
+    box.removeClass('is-hidden');
+    const active = box.children[this.slashIndex];
+    if (active && active.scrollIntoView) {
+      try {
+        active.scrollIntoView({ block: 'nearest' });
+      } catch (e) {}
+    }
+  }
+
+  applySlashSkill(skill) {
+    if (!skill || !this.inputEl || !this.slashToken) return;
+    const v = this.inputEl.value;
+    const before = v.slice(0, this.slashToken.start);
+    const after = v.slice(this.slashToken.end);
+    const insert = '/' + skill.name + ' ';
+    this.inputEl.value = before + insert + after;
+    const caret = (before + insert).length;
+    try {
+      this.inputEl.setSelectionRange(caret, caret);
+    } catch (e) {}
+    this.hideSlashMenu();
+    this.resizeInput();
+    try {
+      this.inputEl.focus();
+    } catch (e) {}
+  }
+
+  askQuestions(questions, run) {
+    if (!Array.isArray(questions) || !questions.length) return Promise.resolve(null);
+    if (run && run.aborted) return Promise.resolve(null);
+    if (!this.messagesEl) return Promise.resolve(null);
+    if (this.pendingQuestion) this.cancelPendingQuestion(null);
+    return new Promise((resolve) => {
+      const card = this.messagesEl.createDiv({ cls: 'ai-butler-question-card' });
+      const head = card.createDiv({ cls: 'ai-butler-question-head' });
+      const ic = head.createSpan({ cls: 'ai-butler-question-head-icon' });
+      setIcon(ic, 'info');
+      head.createSpan({ text: this.t('question.title') });
+      card.createDiv({ cls: 'ai-butler-question-intro', text: this.t('question.intro') });
+      const state = questions.map(() => ({ selected: new Set(), custom: '' }));
+      let submitBtn = null;
+      const refreshSubmit = () => {
+        if (!submitBtn) return;
+        const ready = questions.every(
+          (q, qi) => state[qi].selected.size > 0 || state[qi].custom.trim()
+        );
+        submitBtn.disabled = !ready;
+        submitBtn.classList.toggle('is-ready', ready);
+      };
+      questions.forEach((q, qi) => {
+        const block = card.createDiv({ cls: 'ai-butler-q-block' });
+        if (q.header) block.createDiv({ cls: 'ai-butler-q-header', text: q.header });
+        const qtext = block.createDiv({ cls: 'ai-butler-q-text', text: q.question });
+        if (q.multiple) {
+          qtext.createSpan({ cls: 'ai-butler-q-multi', text: ' · ' + this.t('question.multiple') });
+        }
+        const opts = block.createDiv({ cls: 'ai-butler-q-options' });
+        q.options.forEach((opt, oi) => {
+          const btn = opts.createEl('button', { cls: 'ai-butler-q-option' });
+          btn.type = 'button';
+          btn.setAttr('aria-pressed', 'false');
+          btn.createDiv({ cls: 'ai-butler-q-option-label', text: opt.label });
+          if (opt.description) {
+            btn.createDiv({ cls: 'ai-butler-q-option-desc', text: opt.description });
+          }
+          btn.onclick = () => {
+            if (q.multiple) {
+              if (state[qi].selected.has(oi)) state[qi].selected.delete(oi);
+              else state[qi].selected.add(oi);
+            } else {
+              state[qi].selected = new Set([oi]);
+            }
+            Array.from(opts.children).forEach((el, idx) => {
+              const on = state[qi].selected.has(idx);
+              el.classList.toggle('is-selected', on);
+              el.setAttr('aria-pressed', on ? 'true' : 'false');
+            });
+            refreshSubmit();
+          };
+        });
+        const custom = block.createEl('input', {
+          cls: 'ai-butler-q-custom',
+          type: 'text',
+          placeholder: this.t('question.customPlaceholder'),
+        });
+        custom.addEventListener('input', () => {
+          state[qi].custom = custom.value;
+          refreshSubmit();
+        });
+        custom.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            if (submitBtn && !submitBtn.disabled) submitBtn.click();
+          }
+        });
+      });
+      const actions = card.createDiv({ cls: 'ai-butler-q-actions' });
+      const cancel = actions.createEl('button', {
+        cls: 'ai-butler-q-btn is-secondary',
+        text: this.t('question.cancel'),
+      });
+      cancel.type = 'button';
+      submitBtn = actions.createEl('button', {
+        cls: 'ai-butler-q-btn is-primary',
+        text: this.t('question.submit'),
+      });
+      submitBtn.type = 'button';
+      submitBtn.disabled = true;
+      const finish = (value) => {
+        if (this.pendingQuestion && this.pendingQuestion.card === card) {
+          this.pendingQuestion = null;
+        }
+        try {
+          card.remove();
+        } catch (e) {}
+        this.setStatus(this.t('status.thinking'));
+        resolve(value);
+      };
+      cancel.onclick = () => finish(null);
+      submitBtn.onclick = () => {
+        if (submitBtn.disabled) return;
+        const answers = questions.map((q, qi) => {
+          const labels = [...state[qi].selected]
+            .sort((a, b) => a - b)
+            .map((i) => q.options[i].label);
+          const custom = state[qi].custom.trim();
+          if (custom) labels.push(custom);
+          return { question: q.question, answer: labels.join(' / ') };
+        });
+        finish(answers);
+      };
+      this.pendingQuestion = { card, cancel: finish };
+      this.setStatus(this.t('status.askingUser'));
+      this.scrollToBottom();
+    });
+  }
+
+  cancelPendingQuestion(value) {
+    const p = this.pendingQuestion;
+    if (!p) return;
+    this.pendingQuestion = null;
+    try {
+      p.cancel(value);
+    } catch (e) {}
   }
 
   clearPendingAttachments() {
@@ -1763,6 +2185,8 @@ class ButlerView extends ItemView {
 
   renderMessages() {
     if (!this.messagesEl) return;
+    this.hideSlashMenu();
+    if (this.pendingQuestion) this.cancelPendingQuestion(null);
     this.messagesEl.empty();
     this.emptyDescEl = null;
     const msgs = this.plugin.messages;
@@ -1861,6 +2285,17 @@ class ButlerView extends ItemView {
     } else {
       if (msg.content) {
         wrap.createDiv({ cls: 'ai-butler-user-text', text: msg.content });
+      }
+      const invoked = Array.isArray(msg.skills) ? msg.skills : [];
+      if (invoked.length) {
+        const skillRow = wrap.createDiv({ cls: 'ai-butler-msg-skills' });
+        for (const sn of invoked) {
+          const chip = skillRow.createSpan({ cls: 'ai-butler-msg-skill' });
+          chip.title = this.t('skills.chipTitle');
+          const sic = chip.createSpan({ cls: 'ai-butler-msg-skill-icon' });
+          setIcon(sic, 'sparkles');
+          chip.createSpan({ text: '/' + sn });
+        }
       }
       const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
       if (atts.length) {
@@ -1976,6 +2411,10 @@ class ButlerView extends ItemView {
     this.errorState = null;
     this.setBusy(true);
     this.setStatus('');
+    try {
+      await plugin.loadSkills();
+    } catch (e) {}
+    const invokedSkills = plugin.matchInvokedSkills(text);
 
     const session = plugin.currentSession();
     const assistant = { role: 'assistant', content: '' };
@@ -1984,6 +2423,7 @@ class ButlerView extends ItemView {
       if (finished) return;
       finished = true;
       run.onAbort = null;
+      this.cancelPendingQuestion(null);
       if (plugin.activeRun === run) {
         plugin.activeRun = null;
         plugin.streaming = false;
@@ -2024,6 +2464,7 @@ class ButlerView extends ItemView {
     }
     plugin.touchSession(session);
     const userMsg = { role: 'user', content: text };
+    if (invokedSkills.length) userMsg.skills = invokedSkills;
     if (attachments.length) userMsg.attachments = attachments;
     plugin.messages.push(userMsg);
     await plugin.saveAll();
@@ -2051,7 +2492,10 @@ class ButlerView extends ItemView {
 
     const active = this.app.workspace.getActiveFile();
     const activeLine = active ? this.t('prompt.activeFile', { path: active.path }) : '';
-    const system = plugin.buildSystemPrompt(indexData.text, activeLine);
+    const invokedDefs = invokedSkills
+      .map((n) => plugin.findSkill(n))
+      .filter(Boolean);
+    const system = plugin.buildSystemPrompt(indexData.text, activeLine, invokedDefs);
     const payload = [
       { role: 'system', content: system },
       ...plugin.messages
@@ -2672,6 +3116,19 @@ function renderButlerSettings(containerEl, plugin, redraw) {
     );
 
   new Setting(containerEl)
+    .setName(t('settings.skillsFolder'))
+    .setDesc(t('settings.skillsFolderDesc'))
+    .addText((ta) =>
+      ta.setValue(plugin.settings.skillsFolder || 'AI Butler/skills').onChange(async (v) => {
+        plugin.settings.skillsFolder = v.trim();
+        await plugin.saveAll();
+        try {
+          await plugin.loadSkills();
+        } catch (e) {}
+      })
+    );
+
+  new Setting(containerEl)
     .setName(t('settings.requestTimeout'))
     .setDesc(t('settings.requestTimeoutDesc'))
     .addText((ta) =>
@@ -2759,6 +3216,7 @@ class AiButlerPlugin extends Plugin {
     this.lastCanvasLeaf = null;
     this.lastCanvasPath = '';
     this.lastCanvasSelection = null;
+    this.skills = [];
 
     this.registerView(VIEW_TYPE, (leaf) => new ButlerView(leaf, this));
     this.addSettingTab(new ButlerSettingTab(this.app, this));
@@ -2945,8 +3403,10 @@ class AiButlerPlugin extends Plugin {
     if (session) session.updatedAt = Date.now();
   }
 
-  buildSystemPrompt(indexText, activeLine) {
-    const parts = [this.getSystemPrompt()];
+  buildSystemPrompt(indexText, activeLine, invokedSkills) {
+    const parts = [this.getSystemPrompt(), this.t('ask.promptIntro')];
+    const skillsPart = this.buildSkillsPrompt(invokedSkills);
+    if (skillsPart) parts.push(skillsPart);
     if (indexText) parts.push(indexText);
     if (activeLine) parts.push(activeLine);
     return parts.join('\n\n');
@@ -3119,6 +3579,9 @@ class AiButlerPlugin extends Plugin {
   }
 
   async refreshIndex(silent) {
+    try {
+      await this.loadSkills();
+    } catch (e) {}
     let snap;
     try {
       snap = await this.buildIndex();
@@ -3215,6 +3678,98 @@ class AiButlerPlugin extends Plugin {
       .trim();
     const path = normalizePath(raw).replace(/^\/+|\/+$/g, '');
     return path || 'AI Butler';
+  }
+
+  getSkillsFolder() {
+    const raw = String(this.settings.skillsFolder || 'AI Butler/skills')
+      .replace(/\\/g, '/')
+      .trim();
+    const path = normalizePath(raw).replace(/^\/+|\/+$/g, '');
+    return path || 'AI Butler/skills';
+  }
+
+  async loadSkills() {
+    const root = this.getSkillsFolder();
+    const prefix = root + '/';
+    const files = this.app.vault.getFiles().filter((f) => {
+      if (this.isHidden(f.path)) return false;
+      return f.path.startsWith(prefix) && /\/skill\.md$/i.test(f.path);
+    });
+    const skills = [];
+    const seen = new Set();
+    for (const f of files) {
+      try {
+        const raw = await this.app.vault.cachedRead(f);
+        const rel = f.path.slice(prefix.length).replace(/\/?skill\.md$/i, '');
+        const parsed = parseSkillMarkdown(raw, rel);
+        let id = rel || parsed.name;
+        if (seen.has(id.toLowerCase())) id = f.path;
+        seen.add(id.toLowerCase());
+        const slash = f.path.lastIndexOf('/');
+        skills.push({
+          id,
+          name: parsed.name,
+          description: parsed.description,
+          body: parsed.body,
+          path: f.path,
+          dir: slash > 0 ? f.path.slice(0, slash) : root,
+        });
+      } catch (e) {}
+    }
+    skills.sort((a, b) => a.name.localeCompare(b.name));
+    this.skills = skills;
+    return skills;
+  }
+
+  findSkill(query) {
+    const q = String(query || '')
+      .trim()
+      .replace(/^\/+/, '')
+      .toLowerCase();
+    if (!q) return null;
+    const list = Array.isArray(this.skills) ? this.skills : [];
+    return (
+      list.find((s) => s.name.toLowerCase() === q) ||
+      list.find((s) => s.id.toLowerCase() === q) ||
+      list.find((s) => s.path.toLowerCase() === q) ||
+      null
+    );
+  }
+
+  matchInvokedSkills(text) {
+    const out = [];
+    const tokens = String(text || '').trimStart().split(/\s+/);
+    for (const token of tokens) {
+      if (!token.startsWith('/') || token.length < 2) break;
+      const skill = this.findSkill(token.slice(1));
+      if (!skill) break;
+      if (!out.includes(skill.name)) out.push(skill.name);
+    }
+    return out;
+  }
+
+  buildSkillsPrompt(invokedSkills) {
+    const parts = [];
+    const list = Array.isArray(this.skills) ? this.skills : [];
+    if (list.length) {
+      const lines = list.map((s) => {
+        const desc = s.description ? ' — ' + s.description : '';
+        return `- ${s.name}${desc} (${s.path})`;
+      });
+      parts.push(this.t('skills.promptIntro', { list: lines.join('\n') }));
+    }
+    const invoked = Array.isArray(invokedSkills) ? invokedSkills : [];
+    for (const s of invoked) {
+      if (!s) continue;
+      parts.push(
+        this.t('skills.active', {
+          name: s.name,
+          dir: s.dir,
+          body: s.body || '',
+        })
+      );
+    }
+    return parts.join('\n\n');
   }
 
   async backupContent(kind, path, content) {
@@ -3740,6 +4295,61 @@ class AiButlerPlugin extends Plugin {
         }
       );
     }
+    tools.push({
+      type: 'function',
+      function: {
+        name: 'read_skill',
+        description: this.t('tool.readSkill.desc'),
+        parameters: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', description: this.t('tool.readSkill.name') },
+          },
+          required: ['name'],
+        },
+      },
+    });
+    tools.push({
+      type: 'function',
+      function: {
+        name: 'ask_user',
+        description: this.t('tool.ask.desc'),
+        parameters: {
+          type: 'object',
+          properties: {
+            questions: {
+              type: 'array',
+              description: this.t('tool.ask.questions'),
+              items: {
+                type: 'object',
+                properties: {
+                  header: { type: 'string', description: this.t('tool.ask.header') },
+                  question: { type: 'string', description: this.t('tool.ask.question') },
+                  options: {
+                    type: 'array',
+                    description: this.t('tool.ask.options'),
+                    items: {
+                      type: 'object',
+                      properties: {
+                        label: { type: 'string', description: this.t('tool.ask.optionLabel') },
+                        description: {
+                          type: 'string',
+                          description: this.t('tool.ask.optionDesc'),
+                        },
+                      },
+                      required: ['label'],
+                    },
+                  },
+                  multiple: { type: 'boolean', description: this.t('tool.ask.multiple') },
+                },
+                required: ['question', 'options'],
+              },
+            },
+          },
+          required: ['questions'],
+        },
+      },
+    });
     return tools;
   }
 
@@ -3797,6 +4407,12 @@ class AiButlerPlugin extends Plugin {
         case 'write_note':
           out = await this.toolWriteNote(args);
           break;
+        case 'read_skill':
+          out = await this.toolReadSkill(args);
+          break;
+        case 'ask_user':
+          out = await this.toolAskUser(args, run);
+          break;
         default:
           out = this.t('tool.err.unknown', { name });
       }
@@ -3804,6 +4420,42 @@ class AiButlerPlugin extends Plugin {
       out = 'ERROR: ' + (e && e.message ? e.message : String(e));
     }
     return String(out || '').slice(0, this.settings.maxToolResultChars);
+  }
+
+  async toolReadSkill(args) {
+    const query = String((args && (args.name || args.skill)) || '').trim();
+    let skill = this.findSkill(query);
+    if (!skill) {
+      await this.loadSkills();
+      skill = this.findSkill(query);
+    }
+    if (!skill) {
+      const names = (this.skills || []).map((s) => s.name).join(', ') || '(none)';
+      return this.t('tool.readSkill.notFound', { name: query || '(?)', list: names });
+    }
+    return this.t('tool.readSkill.header', {
+      name: skill.name,
+      dir: skill.dir,
+      description: skill.description || '',
+      body: skill.body || '',
+    });
+  }
+
+  async toolAskUser(args, run) {
+    const questions = normalizeQuestionArgs(args);
+    if (!questions.length) return this.t('tool.err.askNoQuestions');
+    if (run && run.aborted) return this.t('tool.ask.cancelled');
+    const view = this.getView();
+    if (!view || typeof view.askQuestions !== 'function') {
+      return this.t('tool.ask.dismissed');
+    }
+    const answers = await view.askQuestions(questions, run);
+    if (run && run.aborted) return this.t('tool.ask.cancelled');
+    if (!Array.isArray(answers)) return this.t('tool.ask.dismissed');
+    const pairs = answers
+      .map((a) => `"${a.question}"="${a.answer}"`)
+      .join(this.lang === 'zh' ? '；' : '; ');
+    return this.t('tool.ask.result', { pairs });
   }
 
   findFile(path) {

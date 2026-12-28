@@ -5,8 +5,10 @@ An AI chat assistant for Obsidian that can read and write your vault and canvase
 ## Features
 
 - **Conversation sessions** — separate histories, rename/search/export chats, switch or delete sessions, auto-titled from the first message.
+- **Skills (SKILL.md folders)** — put a skill in `AI Butler/skills/<name>/SKILL.md` with `name` and `description` in YAML frontmatter. The skill list is always shown to the model, which can load a matching skill with the `read_skill` tool and follow its instructions; supporting files in the skill folder are read with `read_file`. You can also type `/` in the composer to pick a skill for that message (the chosen skill's full instructions are injected into that request). The skills folder is configurable in settings.
+- **Questions for you (`ask_user`)** — when a request is ambiguous and the answer would change the approach, the model can ask 1–3 short questions in a card inside the chat: each question has clickable options (single- or multi-select) plus a box for typing your own answer. Submitting sends the answers back to the model so it can continue; skipping tells it to proceed without them.
 - **Knowledge base tools** — the model looks things up on demand instead of receiving the entire vault:
-  - `list_files`, `search_vault`, `read_file`, `read_canvas`, `read_image`, `get_active_context`
+  - `list_files`, `search_vault`, `read_file`, `read_canvas`, `read_image`, `get_active_context`, `read_skill`, `ask_user`
   - `read_file` reads plain text, text-based PDF, and Word (`.docx`/`.docm`) documents; canvas and image files use `read_canvas` / `read_image`
   - `create_card`, `update_card`, `connect_nodes`, `write_note` (can be disabled in settings)
 - **PDF & Word documents** — attach a PDF (text-based) or Word `.docx`/`.docm` from the device, or let the model read one in the vault with `read_file`; text is extracted locally with bundled PDF.js (`unpdf`) and `fflate`. Legacy `.doc` is not supported (save as `.docx` or PDF); scanned/image-only PDFs have no extractable text and are reported as such instead of being OCR'd.
@@ -39,6 +41,7 @@ Open **Settings → AI Butler** and fill in:
 | Confirm before writing | on by default; shows a preview dialog before AI-initiated writes |
 | Back up before modifying | on by default; backs up existing notes/canvases to the plugin `backups` folder |
 | Save-as-note folder | `AI Butler` (configurable) |
+| Skills folder | `AI Butler/skills` (configurable; one subfolder per skill with `SKILL.md`) |
 | Request timeout (seconds) | `120` |
 | Embedding Base URL | `https://opencode.ai/inference/go/openai/v1` |
 | Embedding model | `qwen3-embedding-8b` |
@@ -53,6 +56,8 @@ By default the plugin follows Obsidian's interface language (Chinese or English;
 
 - Open the **AI Butler** view from the ribbon icon, or run **AI Butler: 打开 AI Butler** from the command palette.
 - Type a question and press `Enter` (desktop) or the send button. `Shift+Enter` inserts a new line.
+- Type `/` at the start of the message to open the skill picker (type to filter, `↑`/`↓` to move, `Enter`/`Tab` or click to insert). The model can also pick a matching skill on its own via `read_skill`.
+- When the model uses `ask_user`, a question card appears in the chat: pick options or type your own answers, then submit (or skip).
 - Click the **paperclip** button to attach text files, PDF/Word documents, or images from the device (including files outside the vault). Attached text/PDF/Word content is included as context; attached images require a vision-capable model. You can send an image with a question, ask a follow-up, regenerate with the same attachments, or send an image-only message.
 - To ask about a PDF or Word document already in the vault, mention its file name or ask what is in a folder; the model can list documents with `list_files(ext="document")` and read them with `read_file`. For images it can call `list_files(ext="image")` and `read_image(path)` to view them, provided the configured model supports vision.
 - Quick actions: **Summary of current canvas**, **Explain selected card**, **Vault overview**.

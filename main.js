@@ -33028,7 +33028,7 @@ var I18N = {
     "attach.truncated": "\u5DF2\u622A\u65AD",
     "attach.imageLabel": "\u56FE\u7247",
     "attach.visionNote": "\u56FE\u7247\u4F1A\u53D1\u9001\u7ED9\u5F53\u524D\u6A21\u578B\uFF0C\u9700\u8981\u6A21\u578B\u652F\u6301\u89C6\u89C9\uFF08image_url\uFF09",
-    "input.placeholder": "\u95EE\u70B9\u4EC0\u4E48\u2026",
+    "input.placeholder": "\u95EE\u70B9\u4EC0\u4E48\u2026 \u8F93\u5165 / \u7528\u6280\u80FD",
     "hint.mobile": "\u70B9\u53F3\u4E0B\u89D2\u53D1\u9001",
     "hint.desktop": "Enter \u53D1\u9001 \xB7 Shift+Enter \u6362\u884C",
     "send.label": "\u53D1\u9001",
@@ -33081,6 +33081,7 @@ var I18N = {
     "error.retry": "\u91CD\u8BD5",
     "status.generating": "\u751F\u6210\u4E2D\u2026",
     "status.thinking": "\u601D\u8003\u4E2D\u2026",
+    "status.askingUser": "\u7B49\u5F85\u4F60\u7684\u56DE\u7B54\u2026",
     "status.tool": "\u8C03\u7528\u5DE5\u5177\uFF1A{name} {args}",
     "status.toolRound": "\u8C03\u7528\u5DE5\u5177\uFF08{round}/{max}\uFF09\uFF1A{name} {args}",
     "status.noContent": "\u6A21\u578B\u6CA1\u6709\u8FD4\u56DE\u5185\u5BB9",
@@ -33296,6 +33297,34 @@ var I18N = {
     "tool.note.overwrote": "\u5DF2\u8986\u76D6 {path}",
     "tool.note.created": "\u5DF2\u521B\u5EFA {path}",
     "tool.roundLimit": "\uFF08\u7CFB\u7EDF\u63D0\u793A\uFF1A\u5DE5\u5177\u8C03\u7528\u8F6E\u6570\u5DF2\u8FBE\u4E0A\u9650\uFF0C\u8BF7\u505C\u6B62\u8C03\u7528\u5DE5\u5177\uFF0C\u76F4\u63A5\u6839\u636E\u5DF2\u83B7\u5F97\u7684\u4FE1\u606F\u7ED9\u51FA\u6700\u7EC8\u56DE\u7B54\u3002\uFF09",
+    "skills.promptIntro": "## \u53EF\u7528 Skills\n\u4EE5\u4E0B\u6280\u80FD\u5B58\u653E\u5728\u4ED3\u5E93\u91CC\uFF0C\u662F\u53EF\u590D\u7528\u7684\u5DE5\u4F5C\u6D41\u3002\u5F53\u4EFB\u52A1\u660E\u663E\u7B26\u5408\u67D0\u6761\u6280\u80FD\u7684\u63CF\u8FF0\uFF0C\u6216\u7528\u6237\u7528 /\u6280\u80FD\u540D \u6307\u5B9A\u65F6\uFF0C\u5148\u7528 read_skill \u5DE5\u5177\u8BFB\u53D6\u5B8C\u6574\u6307\u4EE4\uFF0C\u518D\u4E25\u683C\u7167\u505A\uFF1B\u53EA\u6709\u771F\u6B63\u8BFB\u8FC7\u624D\u80FD\u8BF4\u4F7F\u7528\u4E86\u8BE5\u6280\u80FD\u3002\u6280\u80FD\u6587\u4EF6\u5939\u91CC\u7684\u53C2\u8003\u6587\u4EF6\u53EF\u7528 read_file \u8BFB\u53D6\u3002\n{list}",
+    "skills.active": "## \u5F53\u524D\u542F\u7528\u7684\u6280\u80FD\uFF1A{name}\n\u6280\u80FD\u6587\u4EF6\u5939\uFF1A{dir}\n---\n{body}\n---\n\u9700\u8981\u8BFB\u53D6\u6280\u80FD\u6587\u4EF6\u5939\u91CC\u7684\u53C2\u8003\u6587\u4EF6\u65F6\uFF0C\u7528 read_file \u4F20\u5165\u5B83\u7684\u4ED3\u5E93\u8DEF\u5F84\uFF08\u4F8B\u5982 {dir}/\u53C2\u8003.md\uFF09\u3002",
+    "skills.chipTitle": "\u672C\u6761\u6D88\u606F\u8C03\u7528\u4E86\u6280\u80FD",
+    "ask.promptIntro": "## \u5411\u7528\u6237\u63D0\u95EE\uFF08ask_user\uFF09\n\u5F53\u9700\u6C42\u542B\u7CCA\u3001\u7B54\u6848\u4F1A\u6539\u53D8\u505A\u6CD5\u6216\u65B9\u5411\u65F6\uFF08\u4F8B\u5982\u9009\u54EA\u4E2A\u65B9\u6848\u3001\u8303\u56F4\u548C\u8FB9\u754C\u3001\u504F\u597D A \u8FD8\u662F B\uFF09\uFF0C\u8C03\u7528 ask_user \u5DE5\u5177\u63D0\u51FA 1\u20133 \u4E2A\u7B80\u77ED\u95EE\u9898\uFF0C\u6BCF\u4E2A\u95EE\u9898\u7ED9 2\u20134 \u4E2A\u5177\u4F53\u9009\u9879\uFF08label \u52A0\u4E00\u53E5 description\uFF09\uFF1B\u9700\u8981\u591A\u9009\u65F6\u8BBE multiple: true\u3002\u7528\u6237\u4E5F\u53EF\u4EE5\u81EA\u5DF1\u8F93\u5165\u7B54\u6848\u3002\u4E0D\u8981\u4E3A\u5C0F\u4E8B\u63D0\u95EE\uFF0C\u4E5F\u4E0D\u8981\u4E00\u6B21\u95EE\u592A\u591A\uFF1B\u80FD\u67E5\u8BC1\u7684\u4E8B\u5B9E\u81EA\u5DF1\u67E5\u3002",
+    "tool.readSkill.desc": "\u8BFB\u53D6\u4E00\u4E2A\u4ED3\u5E93\u6280\u80FD\u7684\u5B8C\u6574\u6307\u4EE4\uFF08SKILL.md \u6B63\u6587\uFF09\u3002\u6280\u80FD\u6E05\u5355\u89C1\u7CFB\u7EDF\u63D0\u793A\u7684 Skills \u5C0F\u8282\uFF1B\u5F53\u4EFB\u52A1\u5339\u914D\u67D0\u6761\u6280\u80FD\u63CF\u8FF0\u6216\u7528\u6237\u7528 /\u6280\u80FD\u540D \u6307\u5B9A\u65F6\u8C03\u7528\u3002",
+    "tool.readSkill.name": "\u6280\u80FD\u540D\u79F0\uFF08\u6280\u80FD\u6E05\u5355\u91CC\u7684 name\uFF09",
+    "tool.readSkill.notFound": "ERROR: \u627E\u4E0D\u5230\u6280\u80FD {name}\u3002\u53EF\u7528\u6280\u80FD\uFF1A{list}",
+    "tool.readSkill.header": "# Skill: {name}\n\u6280\u80FD\u6587\u4EF6\u5939\uFF1A{dir}\n\u8BF4\u660E\uFF1A{description}\n---\n{body}\n---\n\uFF08\u6280\u80FD\u6587\u4EF6\u5939\u91CC\u7684\u53C2\u8003\u6587\u4EF6\u53EF\u7528 read_file \u8BFB\u53D6\uFF0C\u8DEF\u5F84\u4EE5 {dir}/ \u5F00\u5934\u3002\uFF09",
+    "tool.ask.desc": "\u5F53\u9700\u6C42\u542B\u7CCA\u3001\u7B54\u6848\u4F1A\u6539\u53D8\u505A\u6CD5\u6216\u65B9\u5411\u65F6\uFF0C\u5411\u7528\u6237\u63D0\u51FA 1\u20133 \u4E2A\u5E26\u9009\u9879\u7684\u95EE\u9898\u5E76\u7B49\u5F85\u56DE\u7B54\u3002\u4EC5\u5728\u786E\u5B9E\u9700\u8981\u7528\u6237\u62CD\u677F\u65F6\u4F7F\u7528\uFF1B\u7528\u6237\u70B9\u51FB\u9009\u9879\u6216\u81EA\u884C\u8F93\u5165\u540E\uFF0C\u5DE5\u5177\u4F1A\u8FD4\u56DE\u7528\u6237\u7684\u56DE\u7B54\u3002",
+    "tool.ask.questions": "\u95EE\u9898\u5217\u8868\uFF081\u20133 \u4E2A\uFF09",
+    "tool.ask.header": "\u53EF\u9009\u7684\u77ED\u6807\u7B7E\uFF0C\u4F8B\u5982\u300C\u8303\u56F4\u300D\u300C\u98CE\u683C\u300D",
+    "tool.ask.question": "\u95EE\u9898\u6B63\u6587\uFF0C\u5C3D\u91CF\u7B80\u77ED\u660E\u786E",
+    "tool.ask.options": "2\u20134 \u4E2A\u5177\u4F53\u9009\u9879\uFF1B\u7528\u6237\u4E5F\u53EF\u4EE5\u81EA\u5DF1\u8F93\u5165\u7B54\u6848",
+    "tool.ask.optionLabel": "\u9009\u9879\u6807\u9898\uFF08\u7B80\u77ED\uFF09",
+    "tool.ask.optionDesc": "\u53EF\u9009\u7684\u9009\u9879\u8BF4\u660E",
+    "tool.ask.multiple": "true \u8868\u793A\u53EF\u591A\u9009\uFF0C\u9ED8\u8BA4\u5355\u9009",
+    "tool.ask.result": "\u7528\u6237\u5DF2\u56DE\u7B54\u4F60\u7684\u95EE\u9898\uFF1A{pairs}\u3002\u73B0\u5728\u53EF\u4EE5\u57FA\u4E8E\u8FD9\u4E9B\u56DE\u7B54\u7EE7\u7EED\u3002",
+    "tool.ask.dismissed": "\u7528\u6237\u8DF3\u8FC7\u4E86\u63D0\u95EE\uFF0C\u6CA1\u6709\u56DE\u7B54\u3002\u8BF7\u6839\u636E\u5DF2\u6709\u4FE1\u606F\u7EE7\u7EED\uFF0C\u6216\u6362\u4E00\u79CD\u65B9\u5F0F\u7528\u6587\u5B57\u63D0\u95EE\u3002",
+    "tool.ask.cancelled": "\u63D0\u95EE\u88AB\u53D6\u6D88\u4E86\uFF08\u7528\u6237\u505C\u6B62\u4E86\u751F\u6210\uFF09\u3002",
+    "tool.err.askNoQuestions": "ERROR: questions \u4E0D\u80FD\u4E3A\u7A7A\uFF0C\u6BCF\u4E2A\u95EE\u9898\u81F3\u5C11\u8981\u6709 question \u6587\u5B57\u3002",
+    "question.title": "AI \u60F3\u8BF7\u4F60\u786E\u8BA4",
+    "question.intro": "\u70B9\u9009\u9009\u9879\uFF0C\u6216\u5728\u4E0B\u9762\u8F93\u5165\u81EA\u5DF1\u7684\u56DE\u7B54\uFF1B\u5168\u90E8\u56DE\u7B54\u540E\u63D0\u4EA4\u3002",
+    "question.multiple": "\u53EF\u591A\u9009",
+    "question.customPlaceholder": "\u6216\u8F93\u5165\u81EA\u5DF1\u7684\u56DE\u7B54\u2026",
+    "question.submit": "\u63D0\u4EA4\u56DE\u7B54",
+    "question.cancel": "\u8DF3\u8FC7",
+    "settings.skillsFolder": "Skills \u76EE\u5F55",
+    "settings.skillsFolderDesc": "\u5B58\u653E SKILL.md \u6280\u80FD\u7684\u4ED3\u5E93\u76EE\u5F55\uFF1A\u6BCF\u4E2A\u6280\u80FD\u4E00\u4E2A\u5B50\u6587\u4EF6\u5939\uFF08<\u76EE\u5F55>/<\u6280\u80FD\u540D>/SKILL.md\uFF0Cfrontmatter \u5199 name \u548C description\uFF09\u3002\u9ED8\u8BA4 AI Butler/skills\u3002",
     "note.filenamePrefix": "\u56DE\u7B54"
   },
   en: {
@@ -33347,7 +33376,7 @@ var I18N = {
     "attach.truncated": "truncated",
     "attach.imageLabel": "Image",
     "attach.visionNote": "Images are sent to the current model and require vision support (image_url)",
-    "input.placeholder": "Ask something\u2026",
+    "input.placeholder": "Ask something\u2026 Type / for a skill",
     "hint.mobile": "Tap Send at bottom right",
     "hint.desktop": "Enter to send \xB7 Shift+Enter for a new line",
     "send.label": "Send",
@@ -33400,6 +33429,7 @@ var I18N = {
     "error.retry": "Retry",
     "status.generating": "Generating\u2026",
     "status.thinking": "Thinking\u2026",
+    "status.askingUser": "Waiting for your answer\u2026",
     "status.tool": "Calling tool: {name} {args}",
     "status.toolRound": "Calling tool ({round}/{max}): {name} {args}",
     "status.noContent": "The model returned no content",
@@ -33615,6 +33645,34 @@ var I18N = {
     "tool.note.overwrote": "Overwrote {path}",
     "tool.note.created": "Created {path}",
     "tool.roundLimit": "(System note: tool-call round limit reached. Stop calling tools and answer directly using the information you already have.)",
+    "skills.promptIntro": "## Available skills\nThese skills live in the vault as reusable workflows. When a task clearly matches a skill description, or the user names one with /skill-name, call the read_skill tool first to load its full instructions and follow them strictly; only say you used a skill if you actually read it. Supporting files in the skill folder can be read with read_file.\n{list}",
+    "skills.active": "## Active skill: {name}\nSkill folder: {dir}\n---\n{body}\n---\nTo read supporting files in this skill folder, call read_file with their vault path (for example {dir}/reference.md).",
+    "skills.chipTitle": "Skill invoked by this message",
+    "ask.promptIntro": "## Asking the user (ask_user)\nWhen a request is ambiguous and the answer would change the approach or direction (for example which option to pick, scope and boundaries, preference A vs B), call the ask_user tool with 1\u20133 short questions, each with 2\u20134 concrete options (a label plus a one-line description); set multiple: true for multi-select. The user can also type their own answer. Do not ask about trivial details or ask too many at once; verify facts you can check yourself.",
+    "tool.readSkill.desc": "Load the full instructions (SKILL.md body) of a vault skill. The skill list is in the Skills section of the system prompt; call this when a task matches a skill description or the user names one with /skill-name.",
+    "tool.readSkill.name": "Skill name (from the skill list)",
+    "tool.readSkill.notFound": "ERROR: skill not found: {name}. Available skills: {list}",
+    "tool.readSkill.header": "# Skill: {name}\nSkill folder: {dir}\nDescription: {description}\n---\n{body}\n---\n(Supporting files in the skill folder can be read with read_file using paths starting with {dir}/.)",
+    "tool.ask.desc": "Ask the user 1\u20133 questions with options when a request is ambiguous and the answer would change the approach or direction, then wait for the answers. Use only when the user really needs to decide; the tool returns the answers after the user clicks options or types their own.",
+    "tool.ask.questions": "List of questions (1\u20133)",
+    "tool.ask.header": "Optional short label, e.g. Scope or Style",
+    "tool.ask.question": "Question text; keep it short and clear",
+    "tool.ask.options": "2\u20134 concrete options; the user can also type their own answer",
+    "tool.ask.optionLabel": "Option label (short)",
+    "tool.ask.optionDesc": "Optional option description",
+    "tool.ask.multiple": "true for multi-select; single-select by default",
+    "tool.ask.result": "User has answered your questions: {pairs}. You can now continue with the user's answers in mind.",
+    "tool.ask.dismissed": "The user skipped the questions without answering. Continue with what you know, or ask again in plain text.",
+    "tool.ask.cancelled": "The questions were cancelled (the user stopped generation).",
+    "tool.err.askNoQuestions": "ERROR: questions is empty; each question needs question text.",
+    "question.title": "AI has a question for you",
+    "question.intro": "Pick an option, or type your own answer below; submit after answering all questions.",
+    "question.multiple": "Select all that apply",
+    "question.customPlaceholder": "Or type your own answer\u2026",
+    "question.submit": "Submit answers",
+    "question.cancel": "Skip",
+    "settings.skillsFolder": "Skills folder",
+    "settings.skillsFolderDesc": "Vault folder that holds SKILL.md skills: one subfolder per skill (<folder>/<skill-name>/SKILL.md, with name and description in the frontmatter). Default: AI Butler/skills.",
     "note.filenamePrefix": "Answer"
   }
 };
@@ -33670,6 +33728,7 @@ var DEFAULT_SETTINGS = {
   backupWrites: true,
   requestTimeout: 120,
   noteFolder: "AI Butler",
+  skillsFolder: "AI Butler/skills",
   embeddingBaseUrl: "https://opencode.ai/inference/go/openai/v1",
   embeddingModel: "qwen3-embedding-8b",
   embeddingApiKey: "",
@@ -33996,6 +34055,87 @@ function serializeCanvasOutline(raw, maxChars, lang) {
   if (out.length > maxChars) out = out.slice(0, maxChars) + tr2("outline.truncated");
   return out;
 }
+function parseSkillMarkdown(raw, fallbackName) {
+  const text = String(raw || "").replace(/\r\n?/g, "\n");
+  const fm = {};
+  let body = text;
+  if (text.startsWith("---")) {
+    const lines = text.split("\n");
+    if (lines[0].trim() === "---") {
+      let end = -1;
+      for (let i2 = 1; i2 < lines.length; i2++) {
+        if (lines[i2].trim() === "---") {
+          end = i2;
+          break;
+        }
+      }
+      if (end > 0) {
+        let i2 = 1;
+        while (i2 < end) {
+          const line = lines[i2];
+          const m2 = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+          if (!m2) {
+            i2++;
+            continue;
+          }
+          const key = m2[1].trim().toLowerCase();
+          let val = m2[2].trim();
+          i2++;
+          if (/^[|>][+-]?$/.test(val)) {
+            const fold = val.startsWith(">");
+            const parts = [];
+            while (i2 < end && (/^\s+/.test(lines[i2]) || lines[i2].trim() === "")) {
+              parts.push(lines[i2].trim());
+              i2++;
+            }
+            while (parts.length && parts[parts.length - 1] === "") parts.pop();
+            val = fold ? parts.join(" ").replace(/\s+/g, " ").trim() : parts.join("\n").trim();
+          } else if (val.startsWith('"') && val.endsWith('"') || val.startsWith("'") && val.endsWith("'")) {
+            val = val.slice(1, -1);
+          }
+          if (key) fm[key] = val;
+        }
+        body = lines.slice(end + 1).join("\n");
+      }
+    }
+  }
+  body = body.trim();
+  const folder = String(fallbackName || "").trim();
+  let name = String(fm.name || "").trim() || folder || "skill";
+  name = name.replace(/^\/+/, "").replace(/\s+/g, "-");
+  let description = String(fm.description || "").replace(/\s+/g, " ").trim();
+  if (!description || description === "|" || description === ">") {
+    const firstLine = body.split("\n").map((l2) => l2.replace(/^[#>*\-\s]+/, "").trim()).find((l2) => l2);
+    description = (firstLine || "").slice(0, 160);
+  }
+  return { name, description, body };
+}
+function normalizeQuestionArgs(args) {
+  const list = args && Array.isArray(args.questions) ? args.questions : [];
+  const questions = [];
+  for (const q2 of list.slice(0, 4)) {
+    if (!q2 || typeof q2 !== "object") continue;
+    const question = String(q2.question || "").trim();
+    if (!question) continue;
+    const header = String(q2.header || "").trim().slice(0, 60);
+    const rawOpts = Array.isArray(q2.options) ? q2.options : [];
+    const options = [];
+    for (const o2 of rawOpts.slice(0, 8)) {
+      if (o2 === null || o2 === void 0) continue;
+      const label = (typeof o2 === "string" ? o2 : String(o2.label || "")).trim();
+      if (!label) continue;
+      const description = typeof o2 === "string" ? "" : String(o2.description || "").trim();
+      options.push({ label: label.slice(0, 200), description: description.slice(0, 400) });
+    }
+    questions.push({
+      header,
+      question: question.slice(0, 1e3),
+      options,
+      multiple: !!q2.multiple
+    });
+  }
+  return questions;
+}
 var ButlerView = class extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -34010,6 +34150,10 @@ var ButlerView = class extends ItemView {
     this.errorState = null;
     this.sessionQuery = "";
     this.pendingAttachments = [];
+    this.slashItems = [];
+    this.slashIndex = 0;
+    this.slashToken = null;
+    this.pendingQuestion = null;
   }
   getViewType() {
     return VIEW_TYPE;
@@ -34027,6 +34171,10 @@ var ButlerView = class extends ItemView {
     this.renderShell();
     this.renderMessages();
     this.updateBadge(this.plugin.snapshot ? this.plugin.snapshot.meta : null);
+    if (this.plugin && typeof this.plugin.loadSkills === "function") {
+      this.plugin.loadSkills().catch(() => {
+      });
+    }
   }
   renderShell() {
     const root = this.contentEl;
@@ -34120,8 +34268,38 @@ var ButlerView = class extends ItemView {
     });
     this.inputEl = inputWrap.createEl("textarea", { cls: "ai-butler-input" });
     this.inputEl.placeholder = this.t("input.placeholder");
-    this.inputEl.addEventListener("input", () => this.resizeInput());
+    this.inputEl.addEventListener("input", () => {
+      this.resizeInput();
+      this.updateSlashMenu();
+    });
+    this.inputEl.addEventListener("click", () => this.updateSlashMenu());
+    this.inputEl.addEventListener("blur", () => this.hideSlashMenu());
     this.inputEl.addEventListener("keydown", (e2) => {
+      if (this.isSlashOpen()) {
+        if (e2.key === "ArrowDown") {
+          e2.preventDefault();
+          this.slashIndex = (this.slashIndex + 1) % this.slashItems.length;
+          this.renderSlashMenu();
+          return;
+        }
+        if (e2.key === "ArrowUp") {
+          e2.preventDefault();
+          this.slashIndex = (this.slashIndex - 1 + this.slashItems.length) % this.slashItems.length;
+          this.renderSlashMenu();
+          return;
+        }
+        if (e2.key === "Tab" || e2.key === "Enter" && !e2.isComposing) {
+          e2.preventDefault();
+          const skill = this.slashItems[this.slashIndex];
+          if (skill) this.applySlashSkill(skill);
+          return;
+        }
+        if (e2.key === "Escape") {
+          e2.preventDefault();
+          this.hideSlashMenu();
+          return;
+        }
+      }
       if (e2.key === "Enter" && !e2.shiftKey && !e2.isComposing && !Platform.isMobile) {
         e2.preventDefault();
         this.onSend();
@@ -34131,6 +34309,10 @@ var ButlerView = class extends ItemView {
     this.sendBtn.type = "button";
     this.updateSendButton(false);
     this.renderAttachBar();
+    this.slashMenuEl = composer.createDiv({ cls: "ai-butler-slash-menu is-hidden" });
+    this.slashItems = [];
+    this.slashIndex = 0;
+    this.slashToken = null;
     const statusRow = composer.createDiv({ cls: "ai-butler-statusbar" });
     this.statusEl = statusRow.createSpan({ cls: "ai-butler-status" });
     statusRow.createSpan({
@@ -34149,6 +34331,220 @@ var ButlerView = class extends ItemView {
     const next = Math.min(this.inputEl.scrollHeight || 40, max2);
     this.inputEl.style.height = next + "px";
     this.inputEl.style.overflowY = (this.inputEl.scrollHeight || 0) > max2 ? "auto" : "hidden";
+  }
+  isSlashOpen() {
+    return !!(this.slashMenuEl && !this.slashMenuEl.classList.contains("is-hidden") && this.slashItems.length);
+  }
+  hideSlashMenu() {
+    if (this.slashMenuEl) {
+      this.slashMenuEl.empty();
+      this.slashMenuEl.addClass("is-hidden");
+    }
+    this.slashItems = [];
+    this.slashIndex = 0;
+    this.slashToken = null;
+  }
+  updateSlashMenu() {
+    if (!this.inputEl || !this.slashMenuEl) return;
+    if (this.busy) {
+      this.hideSlashMenu();
+      return;
+    }
+    const pos = typeof this.inputEl.selectionStart === "number" ? this.inputEl.selectionStart : this.inputEl.value.length;
+    const before = this.inputEl.value.slice(0, pos);
+    const slash = before.lastIndexOf("/");
+    if (slash < 0) {
+      this.hideSlashMenu();
+      return;
+    }
+    const prefix = before.slice(0, slash);
+    const query = before.slice(slash + 1);
+    if (prefix.trim() !== "" || /\s/.test(query)) {
+      this.hideSlashMenu();
+      return;
+    }
+    const skills = Array.isArray(this.plugin.skills) ? this.plugin.skills : [];
+    const q2 = query.toLowerCase();
+    const items = skills.filter((s2) => {
+      if (!q2) return true;
+      return String(s2.name || "").toLowerCase().includes(q2) || String(s2.id || "").toLowerCase().includes(q2) || String(s2.description || "").toLowerCase().includes(q2);
+    }).sort((a2, b3) => {
+      const an2 = String(a2.name).toLowerCase().startsWith(q2) ? 0 : 1;
+      const bn2 = String(b3.name).toLowerCase().startsWith(q2) ? 0 : 1;
+      return an2 - bn2 || String(a2.name).localeCompare(String(b3.name));
+    }).slice(0, 20);
+    if (!items.length) {
+      this.hideSlashMenu();
+      return;
+    }
+    this.slashItems = items;
+    this.slashIndex = Math.min(this.slashIndex, items.length - 1);
+    this.slashToken = { start: slash, end: pos, query };
+    this.renderSlashMenu();
+  }
+  renderSlashMenu() {
+    if (!this.slashMenuEl) return;
+    const box = this.slashMenuEl;
+    box.empty();
+    this.slashItems.forEach((skill, i2) => {
+      const row = box.createDiv({
+        cls: "ai-butler-slash-item" + (i2 === this.slashIndex ? " is-active" : "")
+      });
+      row.setAttr("role", "option");
+      row.setAttr("aria-selected", i2 === this.slashIndex ? "true" : "false");
+      row.createDiv({ cls: "ai-butler-slash-name", text: "/" + skill.name });
+      if (skill.description) {
+        row.createDiv({ cls: "ai-butler-slash-desc", text: skill.description });
+      }
+      row.onmousedown = (e2) => {
+        e2.preventDefault();
+        this.applySlashSkill(skill);
+      };
+    });
+    box.removeClass("is-hidden");
+    const active = box.children[this.slashIndex];
+    if (active && active.scrollIntoView) {
+      try {
+        active.scrollIntoView({ block: "nearest" });
+      } catch (e2) {
+      }
+    }
+  }
+  applySlashSkill(skill) {
+    if (!skill || !this.inputEl || !this.slashToken) return;
+    const v2 = this.inputEl.value;
+    const before = v2.slice(0, this.slashToken.start);
+    const after = v2.slice(this.slashToken.end);
+    const insert = "/" + skill.name + " ";
+    this.inputEl.value = before + insert + after;
+    const caret = (before + insert).length;
+    try {
+      this.inputEl.setSelectionRange(caret, caret);
+    } catch (e2) {
+    }
+    this.hideSlashMenu();
+    this.resizeInput();
+    try {
+      this.inputEl.focus();
+    } catch (e2) {
+    }
+  }
+  askQuestions(questions, run) {
+    if (!Array.isArray(questions) || !questions.length) return Promise.resolve(null);
+    if (run && run.aborted) return Promise.resolve(null);
+    if (!this.messagesEl) return Promise.resolve(null);
+    if (this.pendingQuestion) this.cancelPendingQuestion(null);
+    return new Promise((resolve) => {
+      const card = this.messagesEl.createDiv({ cls: "ai-butler-question-card" });
+      const head = card.createDiv({ cls: "ai-butler-question-head" });
+      const ic = head.createSpan({ cls: "ai-butler-question-head-icon" });
+      setIcon(ic, "info");
+      head.createSpan({ text: this.t("question.title") });
+      card.createDiv({ cls: "ai-butler-question-intro", text: this.t("question.intro") });
+      const state = questions.map(() => ({ selected: /* @__PURE__ */ new Set(), custom: "" }));
+      let submitBtn = null;
+      const refreshSubmit = () => {
+        if (!submitBtn) return;
+        const ready = questions.every(
+          (q2, qi2) => state[qi2].selected.size > 0 || state[qi2].custom.trim()
+        );
+        submitBtn.disabled = !ready;
+        submitBtn.classList.toggle("is-ready", ready);
+      };
+      questions.forEach((q2, qi2) => {
+        const block = card.createDiv({ cls: "ai-butler-q-block" });
+        if (q2.header) block.createDiv({ cls: "ai-butler-q-header", text: q2.header });
+        const qtext = block.createDiv({ cls: "ai-butler-q-text", text: q2.question });
+        if (q2.multiple) {
+          qtext.createSpan({ cls: "ai-butler-q-multi", text: " \xB7 " + this.t("question.multiple") });
+        }
+        const opts = block.createDiv({ cls: "ai-butler-q-options" });
+        q2.options.forEach((opt, oi2) => {
+          const btn = opts.createEl("button", { cls: "ai-butler-q-option" });
+          btn.type = "button";
+          btn.setAttr("aria-pressed", "false");
+          btn.createDiv({ cls: "ai-butler-q-option-label", text: opt.label });
+          if (opt.description) {
+            btn.createDiv({ cls: "ai-butler-q-option-desc", text: opt.description });
+          }
+          btn.onclick = () => {
+            if (q2.multiple) {
+              if (state[qi2].selected.has(oi2)) state[qi2].selected.delete(oi2);
+              else state[qi2].selected.add(oi2);
+            } else {
+              state[qi2].selected = /* @__PURE__ */ new Set([oi2]);
+            }
+            Array.from(opts.children).forEach((el, idx) => {
+              const on2 = state[qi2].selected.has(idx);
+              el.classList.toggle("is-selected", on2);
+              el.setAttr("aria-pressed", on2 ? "true" : "false");
+            });
+            refreshSubmit();
+          };
+        });
+        const custom = block.createEl("input", {
+          cls: "ai-butler-q-custom",
+          type: "text",
+          placeholder: this.t("question.customPlaceholder")
+        });
+        custom.addEventListener("input", () => {
+          state[qi2].custom = custom.value;
+          refreshSubmit();
+        });
+        custom.addEventListener("keydown", (e2) => {
+          if (e2.key === "Enter" && !e2.isComposing) {
+            e2.preventDefault();
+            if (submitBtn && !submitBtn.disabled) submitBtn.click();
+          }
+        });
+      });
+      const actions = card.createDiv({ cls: "ai-butler-q-actions" });
+      const cancel = actions.createEl("button", {
+        cls: "ai-butler-q-btn is-secondary",
+        text: this.t("question.cancel")
+      });
+      cancel.type = "button";
+      submitBtn = actions.createEl("button", {
+        cls: "ai-butler-q-btn is-primary",
+        text: this.t("question.submit")
+      });
+      submitBtn.type = "button";
+      submitBtn.disabled = true;
+      const finish = (value) => {
+        if (this.pendingQuestion && this.pendingQuestion.card === card) {
+          this.pendingQuestion = null;
+        }
+        try {
+          card.remove();
+        } catch (e2) {
+        }
+        this.setStatus(this.t("status.thinking"));
+        resolve(value);
+      };
+      cancel.onclick = () => finish(null);
+      submitBtn.onclick = () => {
+        if (submitBtn.disabled) return;
+        const answers = questions.map((q2, qi2) => {
+          const labels = [...state[qi2].selected].sort((a2, b3) => a2 - b3).map((i2) => q2.options[i2].label);
+          const custom = state[qi2].custom.trim();
+          if (custom) labels.push(custom);
+          return { question: q2.question, answer: labels.join(" / ") };
+        });
+        finish(answers);
+      };
+      this.pendingQuestion = { card, cancel: finish };
+      this.setStatus(this.t("status.askingUser"));
+      this.scrollToBottom();
+    });
+  }
+  cancelPendingQuestion(value) {
+    const p = this.pendingQuestion;
+    if (!p) return;
+    this.pendingQuestion = null;
+    try {
+      p.cancel(value);
+    } catch (e2) {
+    }
   }
   clearPendingAttachments() {
     if (Array.isArray(this.pendingAttachments) && this.pendingAttachments.length) {
@@ -34588,6 +34984,8 @@ var ButlerView = class extends ItemView {
   }
   renderMessages() {
     if (!this.messagesEl) return;
+    this.hideSlashMenu();
+    if (this.pendingQuestion) this.cancelPendingQuestion(null);
     this.messagesEl.empty();
     this.emptyDescEl = null;
     const msgs = this.plugin.messages;
@@ -34684,6 +35082,17 @@ var ButlerView = class extends ItemView {
     } else {
       if (msg.content) {
         wrap.createDiv({ cls: "ai-butler-user-text", text: msg.content });
+      }
+      const invoked = Array.isArray(msg.skills) ? msg.skills : [];
+      if (invoked.length) {
+        const skillRow = wrap.createDiv({ cls: "ai-butler-msg-skills" });
+        for (const sn2 of invoked) {
+          const chip = skillRow.createSpan({ cls: "ai-butler-msg-skill" });
+          chip.title = this.t("skills.chipTitle");
+          const sic = chip.createSpan({ cls: "ai-butler-msg-skill-icon" });
+          setIcon(sic, "sparkles");
+          chip.createSpan({ text: "/" + sn2 });
+        }
       }
       const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
       if (atts.length) {
@@ -34787,6 +35196,11 @@ var ButlerView = class extends ItemView {
     this.errorState = null;
     this.setBusy(true);
     this.setStatus("");
+    try {
+      await plugin.loadSkills();
+    } catch (e2) {
+    }
+    const invokedSkills = plugin.matchInvokedSkills(text);
     const session = plugin.currentSession();
     const assistant = { role: "assistant", content: "" };
     let finished = false;
@@ -34794,6 +35208,7 @@ var ButlerView = class extends ItemView {
       if (finished) return;
       finished = true;
       run.onAbort = null;
+      this.cancelPendingQuestion(null);
       if (plugin.activeRun === run) {
         plugin.activeRun = null;
         plugin.streaming = false;
@@ -34832,6 +35247,7 @@ var ButlerView = class extends ItemView {
     }
     plugin.touchSession(session);
     const userMsg = { role: "user", content: text };
+    if (invokedSkills.length) userMsg.skills = invokedSkills;
     if (attachments.length) userMsg.attachments = attachments;
     plugin.messages.push(userMsg);
     await plugin.saveAll();
@@ -34856,7 +35272,8 @@ var ButlerView = class extends ItemView {
     }
     const active = this.app.workspace.getActiveFile();
     const activeLine = active ? this.t("prompt.activeFile", { path: active.path }) : "";
-    const system = plugin.buildSystemPrompt(indexData.text, activeLine);
+    const invokedDefs = invokedSkills.map((n2) => plugin.findSkill(n2)).filter(Boolean);
+    const system = plugin.buildSystemPrompt(indexData.text, activeLine, invokedDefs);
     const payload = [
       { role: "system", content: system },
       ...plugin.messages.slice(-plugin.settings.maxHistory).map((m2) => this.buildApiMessage(m2))
@@ -35371,6 +35788,16 @@ function renderButlerSettings(containerEl, plugin, redraw) {
       await plugin.saveAll();
     })
   );
+  new Setting(containerEl).setName(t2("settings.skillsFolder")).setDesc(t2("settings.skillsFolderDesc")).addText(
+    (ta2) => ta2.setValue(plugin.settings.skillsFolder || "AI Butler/skills").onChange(async (v2) => {
+      plugin.settings.skillsFolder = v2.trim();
+      await plugin.saveAll();
+      try {
+        await plugin.loadSkills();
+      } catch (e2) {
+      }
+    })
+  );
   new Setting(containerEl).setName(t2("settings.requestTimeout")).setDesc(t2("settings.requestTimeoutDesc")).addText(
     (ta2) => ta2.setValue(String(plugin.settings.requestTimeout)).onChange(async (v2) => {
       const n2 = parseInt(v2, 10);
@@ -35444,6 +35871,7 @@ var AiButlerPlugin = class extends Plugin {
     this.lastCanvasLeaf = null;
     this.lastCanvasPath = "";
     this.lastCanvasSelection = null;
+    this.skills = [];
     this.registerView(VIEW_TYPE, (leaf) => new ButlerView(leaf, this));
     this.addSettingTab(new ButlerSettingTab(this.app, this));
     this.addRibbonIcon("bot", "AI Butler", () => this.activateView());
@@ -35606,8 +36034,10 @@ var AiButlerPlugin = class extends Plugin {
   touchSession(session) {
     if (session) session.updatedAt = Date.now();
   }
-  buildSystemPrompt(indexText, activeLine) {
-    const parts = [this.getSystemPrompt()];
+  buildSystemPrompt(indexText, activeLine, invokedSkills) {
+    const parts = [this.getSystemPrompt(), this.t("ask.promptIntro")];
+    const skillsPart = this.buildSkillsPrompt(invokedSkills);
+    if (skillsPart) parts.push(skillsPart);
     if (indexText) parts.push(indexText);
     if (activeLine) parts.push(activeLine);
     return parts.join("\n\n");
@@ -35764,6 +36194,10 @@ var AiButlerPlugin = class extends Plugin {
     return { text, meta };
   }
   async refreshIndex(silent) {
+    try {
+      await this.loadSkills();
+    } catch (e2) {
+    }
     let snap;
     try {
       snap = await this.buildIndex();
@@ -35858,6 +36292,84 @@ var AiButlerPlugin = class extends Plugin {
     const raw = String(this.settings.noteFolder || "AI Butler").replace(/\\/g, "/").trim();
     const path = normalizePath(raw).replace(/^\/+|\/+$/g, "");
     return path || "AI Butler";
+  }
+  getSkillsFolder() {
+    const raw = String(this.settings.skillsFolder || "AI Butler/skills").replace(/\\/g, "/").trim();
+    const path = normalizePath(raw).replace(/^\/+|\/+$/g, "");
+    return path || "AI Butler/skills";
+  }
+  async loadSkills() {
+    const root = this.getSkillsFolder();
+    const prefix = root + "/";
+    const files = this.app.vault.getFiles().filter((f2) => {
+      if (this.isHidden(f2.path)) return false;
+      return f2.path.startsWith(prefix) && /\/skill\.md$/i.test(f2.path);
+    });
+    const skills = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const f2 of files) {
+      try {
+        const raw = await this.app.vault.cachedRead(f2);
+        const rel = f2.path.slice(prefix.length).replace(/\/?skill\.md$/i, "");
+        const parsed = parseSkillMarkdown(raw, rel);
+        let id = rel || parsed.name;
+        if (seen.has(id.toLowerCase())) id = f2.path;
+        seen.add(id.toLowerCase());
+        const slash = f2.path.lastIndexOf("/");
+        skills.push({
+          id,
+          name: parsed.name,
+          description: parsed.description,
+          body: parsed.body,
+          path: f2.path,
+          dir: slash > 0 ? f2.path.slice(0, slash) : root
+        });
+      } catch (e2) {
+      }
+    }
+    skills.sort((a2, b3) => a2.name.localeCompare(b3.name));
+    this.skills = skills;
+    return skills;
+  }
+  findSkill(query) {
+    const q2 = String(query || "").trim().replace(/^\/+/, "").toLowerCase();
+    if (!q2) return null;
+    const list = Array.isArray(this.skills) ? this.skills : [];
+    return list.find((s2) => s2.name.toLowerCase() === q2) || list.find((s2) => s2.id.toLowerCase() === q2) || list.find((s2) => s2.path.toLowerCase() === q2) || null;
+  }
+  matchInvokedSkills(text) {
+    const out = [];
+    const tokens = String(text || "").trimStart().split(/\s+/);
+    for (const token of tokens) {
+      if (!token.startsWith("/") || token.length < 2) break;
+      const skill = this.findSkill(token.slice(1));
+      if (!skill) break;
+      if (!out.includes(skill.name)) out.push(skill.name);
+    }
+    return out;
+  }
+  buildSkillsPrompt(invokedSkills) {
+    const parts = [];
+    const list = Array.isArray(this.skills) ? this.skills : [];
+    if (list.length) {
+      const lines = list.map((s2) => {
+        const desc = s2.description ? " \u2014 " + s2.description : "";
+        return `- ${s2.name}${desc} (${s2.path})`;
+      });
+      parts.push(this.t("skills.promptIntro", { list: lines.join("\n") }));
+    }
+    const invoked = Array.isArray(invokedSkills) ? invokedSkills : [];
+    for (const s2 of invoked) {
+      if (!s2) continue;
+      parts.push(
+        this.t("skills.active", {
+          name: s2.name,
+          dir: s2.dir,
+          body: s2.body || ""
+        })
+      );
+    }
+    return parts.join("\n\n");
   }
   async backupContent(kind, path, content) {
     if (this.settings.backupWrites === false) return "";
@@ -36366,6 +36878,61 @@ var AiButlerPlugin = class extends Plugin {
         }
       );
     }
+    tools.push({
+      type: "function",
+      function: {
+        name: "read_skill",
+        description: this.t("tool.readSkill.desc"),
+        parameters: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: this.t("tool.readSkill.name") }
+          },
+          required: ["name"]
+        }
+      }
+    });
+    tools.push({
+      type: "function",
+      function: {
+        name: "ask_user",
+        description: this.t("tool.ask.desc"),
+        parameters: {
+          type: "object",
+          properties: {
+            questions: {
+              type: "array",
+              description: this.t("tool.ask.questions"),
+              items: {
+                type: "object",
+                properties: {
+                  header: { type: "string", description: this.t("tool.ask.header") },
+                  question: { type: "string", description: this.t("tool.ask.question") },
+                  options: {
+                    type: "array",
+                    description: this.t("tool.ask.options"),
+                    items: {
+                      type: "object",
+                      properties: {
+                        label: { type: "string", description: this.t("tool.ask.optionLabel") },
+                        description: {
+                          type: "string",
+                          description: this.t("tool.ask.optionDesc")
+                        }
+                      },
+                      required: ["label"]
+                    }
+                  },
+                  multiple: { type: "boolean", description: this.t("tool.ask.multiple") }
+                },
+                required: ["question", "options"]
+              }
+            }
+          },
+          required: ["questions"]
+        }
+      }
+    });
     return tools;
   }
   async executeTool(name, argsJson, run) {
@@ -36419,6 +36986,12 @@ var AiButlerPlugin = class extends Plugin {
         case "write_note":
           out = await this.toolWriteNote(args);
           break;
+        case "read_skill":
+          out = await this.toolReadSkill(args);
+          break;
+        case "ask_user":
+          out = await this.toolAskUser(args, run);
+          break;
         default:
           out = this.t("tool.err.unknown", { name });
       }
@@ -36426,6 +36999,38 @@ var AiButlerPlugin = class extends Plugin {
       out = "ERROR: " + (e2 && e2.message ? e2.message : String(e2));
     }
     return String(out || "").slice(0, this.settings.maxToolResultChars);
+  }
+  async toolReadSkill(args) {
+    const query = String(args && (args.name || args.skill) || "").trim();
+    let skill = this.findSkill(query);
+    if (!skill) {
+      await this.loadSkills();
+      skill = this.findSkill(query);
+    }
+    if (!skill) {
+      const names = (this.skills || []).map((s2) => s2.name).join(", ") || "(none)";
+      return this.t("tool.readSkill.notFound", { name: query || "(?)", list: names });
+    }
+    return this.t("tool.readSkill.header", {
+      name: skill.name,
+      dir: skill.dir,
+      description: skill.description || "",
+      body: skill.body || ""
+    });
+  }
+  async toolAskUser(args, run) {
+    const questions = normalizeQuestionArgs(args);
+    if (!questions.length) return this.t("tool.err.askNoQuestions");
+    if (run && run.aborted) return this.t("tool.ask.cancelled");
+    const view = this.getView();
+    if (!view || typeof view.askQuestions !== "function") {
+      return this.t("tool.ask.dismissed");
+    }
+    const answers = await view.askQuestions(questions, run);
+    if (run && run.aborted) return this.t("tool.ask.cancelled");
+    if (!Array.isArray(answers)) return this.t("tool.ask.dismissed");
+    const pairs = answers.map((a2) => `"${a2.question}"="${a2.answer}"`).join(this.lang === "zh" ? "\uFF1B" : "; ");
+    return this.t("tool.ask.result", { pairs });
   }
   findFile(path) {
     const f2 = this.app.vault.getAbstractFileByPath(normalizePath(path));
