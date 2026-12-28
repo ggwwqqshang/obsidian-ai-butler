@@ -1,6 +1,7 @@
 # AI Butler
 
 [English](#ai-butler) | [简体中文](#中文说明) | [独立中文文件 README_ZH.md](README_ZH.md)
+
 An AI chat assistant for Obsidian that can read and write your vault and canvases through tool calls. It keeps multiple conversation sessions and uses a compact vault index instead of sending the whole vault with every request.
 
 ## Features
