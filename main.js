@@ -32955,8 +32955,6 @@ var ATTACH_IMAGE_EXT = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "webp", "g
 var DOC_EXT = /* @__PURE__ */ new Set(["pdf", "docx", "docm"]);
 var MAX_ATTACHMENTS = 6;
 var MAX_TOOL_IMAGES = 4;
-var MAX_DOC_BYTES = 25 * 1024 * 1024;
-var MAX_PDF_PAGES = 80;
 var MAX_ATTACH_TEXT_CHARS = 8e4;
 var MAX_ATTACH_TEXT_BYTES = 8 * 1024 * 1024;
 var MAX_ATTACH_IMAGE_BYTES = 25 * 1024 * 1024;
@@ -33889,14 +33887,14 @@ async function extractPdfBytes(bytes) {
   try {
     const totalPages = pdf.numPages || 1;
     const pages = [];
-    for (let i2 = 1; i2 <= Math.min(totalPages, MAX_PDF_PAGES); i2++) pages.push(i2);
+    for (let i2 = 1; i2 <= totalPages; i2++) pages.push(i2);
     const res = await extractText(pdf, { mergePages: true, pages });
     const text = String(res && res.text || "").replace(/\r\n/g, "\n").trim();
     return {
       text,
       totalPages,
       extractedPages: pages.length,
-      pagesTruncated: totalPages > pages.length
+      pagesTruncated: false
     };
   } finally {
     try {
@@ -33938,11 +33936,6 @@ function extractDocxBytes(bytes) {
   return { text };
 }
 async function extractDocumentBlob(blob, ext) {
-  if (blob.size > MAX_DOC_BYTES) {
-    const err2 = new Error("TOO_LARGE");
-    err2.code = "TOO_LARGE";
-    throw err2;
-  }
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if (ext === "pdf") {
     const result2 = await extractPdfBytes(bytes);
@@ -34621,22 +34614,15 @@ var ButlerView = class extends ItemView {
             ...prepared
           });
         } else if (isPdf || isDocx) {
-          if (file.size > MAX_DOC_BYTES) {
-            new Notice(this.t("attach.tooLarge", { name }));
-            continue;
-          }
           const extracted = await extractDocumentBlob(file, isPdf ? "pdf" : "docx");
-          let text = extracted.text;
-          const truncated = text.length > MAX_ATTACH_TEXT_CHARS;
-          if (truncated) text = text.slice(0, MAX_ATTACH_TEXT_CHARS);
           this.pendingAttachments.push({
             id: "att-" + randomHex(4),
             kind: "text",
             name,
-            size: file.size || text.length,
-            content: text,
-            truncated,
-            pagesTruncated: extracted.pagesTruncated || null
+            size: file.size || extracted.text.length,
+            content: extracted.text,
+            truncated: false,
+            pagesTruncated: null
           });
         } else if (ATTACH_TEXT_EXT.has(ext) || /^text\//i.test(fileType) || fileType === "application/json") {
           if (file.size > MAX_ATTACH_TEXT_BYTES) {
