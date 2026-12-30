@@ -40,6 +40,7 @@ Open **Settings → AI Butler** and fill in:
 | Base URL | `https://opencode.ai/zen/go/v1` |
 | API Key | your provider key |
 | Model | `deepseek-v4.1-flash` |
+| Thinking effort | Default (not sent), Off (`none`), Low (`low`), High (`high`), Max (`max`); sent as `reasoning_effort` |
 | Confirm before writing | on by default; shows a preview dialog before AI-initiated writes |
 | Back up before modifying | on by default; backs up existing notes/canvases to the plugin `backups` folder |
 | Save-as-note folder | `AI Butler` (configurable) |
@@ -145,6 +146,7 @@ MIT
 | Base URL | `https://opencode.ai/zen/go/v1` |
 | API Key | 你的服务商 key |
 | 模型 | `deepseek-v4.1-flash` |
+| 思考强度 | 默认（不发送）、关闭（`none`）、低（`low`）、高（`high`）、最大（`max`）；通过 `reasoning_effort` 发送 |
 | 写入前确认 | 默认开启；AI 发起写入前弹出预览确认框 |
 | 修改前自动备份 | 默认开启；修改前把现有笔记/画布备份到插件 `backups` 文件夹 |
 | 存为笔记目录 | `AI Butler`（可改） |

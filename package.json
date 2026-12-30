@@ -1,6 +1,6 @@
 {
   "name": "obsidian-ai-butler",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "description": "AI Butler plugin for Obsidian — source, build script, and i18n checks.",
   "license": "MIT",

@@ -196,6 +196,13 @@ const I18N = {
     'settings.connection': '连接',
     'settings.baseUrlDesc': 'OpenAI 兼容的地址，例如 OpenCode Go：https://opencode.ai/zen/go/v1',
     'settings.model': '模型',
+    'settings.reasoningEffort': '思考强度',
+    'settings.reasoningEffortDesc': '通过 OpenAI 兼容参数 reasoning_effort 发送；默认不发送，由模型或服务端决定。当前模型（deepseek-v4.1-flash）支持 关闭 / 低 / 高 / 最大。',
+    'settings.reasoningEffortDefault': '默认（不发送）',
+    'settings.reasoningEffortNone': '关闭（none）',
+    'settings.reasoningEffortLow': '低（low）',
+    'settings.reasoningEffortHigh': '高（high）',
+    'settings.reasoningEffortMax': '最大（max）',
     'settings.embeddings': '语义检索（Embeddings）',
     'settings.embeddingBaseUrlDesc': '例如 OpenCode Go：https://opencode.ai/inference/go/openai/v1',
     'settings.embeddingModel': 'Embedding 模型',
@@ -544,6 +551,13 @@ const I18N = {
     'settings.connection': 'Connection',
     'settings.baseUrlDesc': 'OpenAI-compatible endpoint, e.g. OpenCode Go: https://opencode.ai/zen/go/v1',
     'settings.model': 'Model',
+    'settings.reasoningEffort': 'Thinking effort',
+    'settings.reasoningEffortDesc': 'Sent as the OpenAI-compatible reasoning_effort parameter. Default sends nothing and lets the model or server decide. The current model (deepseek-v4.1-flash) supports Off / Low / High / Max.',
+    'settings.reasoningEffortDefault': 'Default (not sent)',
+    'settings.reasoningEffortNone': 'Off (none)',
+    'settings.reasoningEffortLow': 'Low (low)',
+    'settings.reasoningEffortHigh': 'High (high)',
+    'settings.reasoningEffortMax': 'Max (max)',
     'settings.embeddings': 'Semantic search (embeddings)',
     'settings.embeddingBaseUrlDesc': 'e.g. OpenCode Go: https://opencode.ai/inference/go/openai/v1',
     'settings.embeddingModel': 'Embedding model',
@@ -797,6 +811,7 @@ const DEFAULT_SETTINGS = {
   baseUrl: 'https://opencode.ai/zen/go/v1',
   apiKey: '',
   model: 'deepseek-v4.1-flash',
+  reasoningEffort: '',
   systemPrompt: '',
   maxToolRounds: 50,
   maxToolResultChars: 8000,
@@ -2940,6 +2955,26 @@ function renderButlerSettings(containerEl, plugin, redraw) {
       await plugin.saveAll();
     })
   );
+
+  new Setting(containerEl)
+    .setName(t('settings.reasoningEffort'))
+    .setDesc(t('settings.reasoningEffortDesc'))
+    .addDropdown((d) => {
+      d.addOption('', t('settings.reasoningEffortDefault'));
+      d.addOption('none', t('settings.reasoningEffortNone'));
+      d.addOption('low', t('settings.reasoningEffortLow'));
+      d.addOption('high', t('settings.reasoningEffortHigh'));
+      d.addOption('max', t('settings.reasoningEffortMax'));
+      d.setValue(
+        ['none', 'low', 'high', 'max'].includes(plugin.settings.reasoningEffort || '')
+          ? plugin.settings.reasoningEffort
+          : ''
+      );
+      d.onChange(async (v) => {
+        plugin.settings.reasoningEffort = ['none', 'low', 'high', 'max'].includes(v) ? v : '';
+        await plugin.saveAll();
+      });
+    });
 
   new Setting(containerEl)
     .setName(t('settings.testConnection'))
@@ -5364,6 +5399,10 @@ class AiButlerPlugin extends Plugin {
     };
     if (this.settings.temperature !== null && this.settings.temperature !== undefined) {
       bodyObj.temperature = this.settings.temperature;
+    }
+    const effort = String(this.settings.reasoningEffort || '').trim().toLowerCase();
+    if (['none', 'low', 'high', 'max'].includes(effort)) {
+      bodyObj.reasoning_effort = effort;
     }
     let res;
     try {

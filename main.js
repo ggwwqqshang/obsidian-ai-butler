@@ -33116,6 +33116,13 @@ var I18N = {
     "settings.connection": "\u8FDE\u63A5",
     "settings.baseUrlDesc": "OpenAI \u517C\u5BB9\u7684\u5730\u5740\uFF0C\u4F8B\u5982 OpenCode Go\uFF1Ahttps://opencode.ai/zen/go/v1",
     "settings.model": "\u6A21\u578B",
+    "settings.reasoningEffort": "\u601D\u8003\u5F3A\u5EA6",
+    "settings.reasoningEffortDesc": "\u901A\u8FC7 OpenAI \u517C\u5BB9\u53C2\u6570 reasoning_effort \u53D1\u9001\uFF1B\u9ED8\u8BA4\u4E0D\u53D1\u9001\uFF0C\u7531\u6A21\u578B\u6216\u670D\u52A1\u7AEF\u51B3\u5B9A\u3002\u5F53\u524D\u6A21\u578B\uFF08deepseek-v4.1-flash\uFF09\u652F\u6301 \u5173\u95ED / \u4F4E / \u9AD8 / \u6700\u5927\u3002",
+    "settings.reasoningEffortDefault": "\u9ED8\u8BA4\uFF08\u4E0D\u53D1\u9001\uFF09",
+    "settings.reasoningEffortNone": "\u5173\u95ED\uFF08none\uFF09",
+    "settings.reasoningEffortLow": "\u4F4E\uFF08low\uFF09",
+    "settings.reasoningEffortHigh": "\u9AD8\uFF08high\uFF09",
+    "settings.reasoningEffortMax": "\u6700\u5927\uFF08max\uFF09",
     "settings.embeddings": "\u8BED\u4E49\u68C0\u7D22\uFF08Embeddings\uFF09",
     "settings.embeddingBaseUrlDesc": "\u4F8B\u5982 OpenCode Go\uFF1Ahttps://opencode.ai/inference/go/openai/v1",
     "settings.embeddingModel": "Embedding \u6A21\u578B",
@@ -33464,6 +33471,13 @@ var I18N = {
     "settings.connection": "Connection",
     "settings.baseUrlDesc": "OpenAI-compatible endpoint, e.g. OpenCode Go: https://opencode.ai/zen/go/v1",
     "settings.model": "Model",
+    "settings.reasoningEffort": "Thinking effort",
+    "settings.reasoningEffortDesc": "Sent as the OpenAI-compatible reasoning_effort parameter. Default sends nothing and lets the model or server decide. The current model (deepseek-v4.1-flash) supports Off / Low / High / Max.",
+    "settings.reasoningEffortDefault": "Default (not sent)",
+    "settings.reasoningEffortNone": "Off (none)",
+    "settings.reasoningEffortLow": "Low (low)",
+    "settings.reasoningEffortHigh": "High (high)",
+    "settings.reasoningEffortMax": "Max (max)",
     "settings.embeddings": "Semantic search (embeddings)",
     "settings.embeddingBaseUrlDesc": "e.g. OpenCode Go: https://opencode.ai/inference/go/openai/v1",
     "settings.embeddingModel": "Embedding model",
@@ -33716,6 +33730,7 @@ var DEFAULT_SETTINGS = {
   baseUrl: "https://opencode.ai/zen/go/v1",
   apiKey: "",
   model: "deepseek-v4.1-flash",
+  reasoningEffort: "",
   systemPrompt: "",
   maxToolRounds: 50,
   maxToolResultChars: 8e3,
@@ -35672,6 +35687,20 @@ function renderButlerSettings(containerEl, plugin, redraw) {
       await plugin.saveAll();
     })
   );
+  new Setting(containerEl).setName(t2("settings.reasoningEffort")).setDesc(t2("settings.reasoningEffortDesc")).addDropdown((d2) => {
+    d2.addOption("", t2("settings.reasoningEffortDefault"));
+    d2.addOption("none", t2("settings.reasoningEffortNone"));
+    d2.addOption("low", t2("settings.reasoningEffortLow"));
+    d2.addOption("high", t2("settings.reasoningEffortHigh"));
+    d2.addOption("max", t2("settings.reasoningEffortMax"));
+    d2.setValue(
+      ["none", "low", "high", "max"].includes(plugin.settings.reasoningEffort || "") ? plugin.settings.reasoningEffort : ""
+    );
+    d2.onChange(async (v2) => {
+      plugin.settings.reasoningEffort = ["none", "low", "high", "max"].includes(v2) ? v2 : "";
+      await plugin.saveAll();
+    });
+  });
   new Setting(containerEl).setName(t2("settings.testConnection")).setDesc(t2("settings.testConnectionDesc")).addButton(
     (b3) => b3.setButtonText(t2("settings.testConnection")).onClick(async () => {
       b3.setDisabled(true);
@@ -37874,6 +37903,10 @@ var AiButlerPlugin = class extends Plugin {
     };
     if (this.settings.temperature !== null && this.settings.temperature !== void 0) {
       bodyObj.temperature = this.settings.temperature;
+    }
+    const effort = String(this.settings.reasoningEffort || "").trim().toLowerCase();
+    if (["none", "low", "high", "max"].includes(effort)) {
+      bodyObj.reasoning_effort = effort;
     }
     let res;
     try {
