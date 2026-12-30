@@ -240,10 +240,11 @@ const I18N = {
     'settings.noteFolderDesc': '“存为笔记”和导出会话使用的仓库目录，默认 AI Butler。',
     'settings.limits': '限制与预设',
     'settings.limitPreset': '限制预设',
-    'settings.limitPresetDesc': '一键套用一组限制值；单独修改任意一项后变为「自定义」。当前：{current}',
+    'settings.limitPresetDesc': '一键套用一组限制值；单独修改任意一项后变为「自定义」。当前：{current}。数字填 0 表示该项无限制。',
     'settings.limitPresetLow': '低',
     'settings.limitPresetMedium': '中',
     'settings.limitPresetHigh': '高',
+    'settings.limitPresetUnlimited': '无限制',
     'settings.limitPresetCustom': '自定义',
     'settings.limitPresetLowHint': '更紧、省 token',
     'settings.limitPresetMediumHint': '默认值',
@@ -625,10 +626,11 @@ const I18N = {
     'settings.noteFolderDesc': 'Vault folder used by “Save as note” and chat export (default: AI Butler).',
     'settings.limits': 'Limits & presets',
     'settings.limitPreset': 'Limit preset',
-    'settings.limitPresetDesc': 'Apply a group of limits with one click; editing any field switches to Custom. Current: {current}',
+    'settings.limitPresetDesc': 'Apply a group of limits with one click; editing any field switches to Custom. Current: {current}. A value of 0 means unlimited for that item.',
     'settings.limitPresetLow': 'Low',
     'settings.limitPresetMedium': 'Medium',
     'settings.limitPresetHigh': 'High',
+    'settings.limitPresetUnlimited': 'Unlimited',
     'settings.limitPresetCustom': 'Custom',
     'settings.limitPresetLowHint': 'Tighter, fewer tokens',
     'settings.limitPresetMediumHint': 'Defaults',
@@ -961,6 +963,22 @@ const LIMIT_PRESETS = {
     searchMaxResults: 50,
     listFilesMaxLimit: 1000,
   },
+  unlimited: {
+    maxAttachments: 0,
+    maxTextAttachmentMB: 0,
+    maxTextAttachmentChars: 0,
+    maxImageMB: 0,
+    maxImageDim: 0,
+    imageJpegQuality: 100,
+    maxToolImages: 0,
+    maxToolResultChars: 0,
+    maxHistory: 0,
+    maxToolRounds: 0,
+    requestTimeout: 0,
+    maxStoredMessages: 0,
+    searchMaxResults: 0,
+    listFilesMaxLimit: 0,
+  },
 };
 
 function posInt(value, fallback) {
@@ -968,8 +986,13 @@ function posInt(value, fallback) {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+function nonNegInt(value, fallback) {
+  const n = parseInt(value, 10);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 function currentLimitPreset(settings) {
-  for (const name of ['low', 'medium', 'high']) {
+  for (const name of ['low', 'medium', 'high', 'unlimited']) {
     const preset = LIMIT_PRESETS[name];
     if (LIMIT_PRESET_KEYS.every((k) => Number(settings[k]) === Number(preset[k]))) return name;
   }
@@ -1093,7 +1116,7 @@ function loadImageElement(src) {
 }
 
 async function prepareImageAttachment(file, opts = {}) {
-  const maxDim = posInt(opts.maxDim, 1280);
+  const maxDim = nonNegInt(opts.maxDim, 1280);
   const qualityPct = Math.min(100, Math.max(1, posInt(opts.quality, 84)));
   const originalUrl = await readBlobAsDataUrl(file);
   const img = await loadImageElement(originalUrl);
@@ -1102,15 +1125,16 @@ async function prepareImageAttachment(file, opts = {}) {
   if (!width || !height) throw new Error('empty image');
   const dataBytes = (url) => Math.max(0, Math.round(((url.length - url.indexOf(',') - 1) * 3) / 4));
   const bytes = dataBytes(originalUrl);
+  const originalMime = (originalUrl.match(/^data:(image\/[a-z0-9.+-]+);/i) || [])[1] || 'image/png';
+  const isWebSafe = /^data:image\/(png|jpeg|webp);/i.test(originalUrl);
   const isSmallImage =
-    width <= maxDim &&
-    height <= maxDim &&
-    bytes <= 1024 * 1024 &&
-    /^data:image\/(png|jpeg|webp);/i.test(originalUrl);
+    isWebSafe &&
+    (maxDim === 0 ||
+      (width <= maxDim && height <= maxDim && bytes <= 1024 * 1024));
   if (isSmallImage) {
     return {
       dataUrl: originalUrl,
-      mime: (originalUrl.match(/^data:(image\/[a-z0-9.+-]+);/i) || [])[1] || 'image/png',
+      mime: originalMime,
       width,
       height,
       size: bytes,
@@ -1130,16 +1154,17 @@ async function prepareImageAttachment(file, opts = {}) {
     ctx.drawImage(img, 0, 0, w, h);
     return canvas.toDataURL('image/jpeg', Math.min(1, Math.max(0.01, qualityPctValue / 100)));
   };
-  let dataUrl = encode(maxDim, qualityPct);
+  const targetDim = maxDim > 0 ? maxDim : Math.max(width, height);
+  let dataUrl = encode(targetDim, qualityPct);
   let size = dataBytes(dataUrl);
-  if (size > 1800 * 1024) {
+  if (maxDim > 0 && size > 1800 * 1024) {
     dataUrl = encode(
       Math.max(256, Math.round(maxDim * 0.8)),
       Math.max(1, qualityPct - 6)
     );
     size = dataBytes(dataUrl);
   }
-  const scale = Math.min(1, maxDim / Math.max(width, height));
+  const scale = Math.min(1, targetDim / Math.max(width, height));
   return {
     dataUrl,
     mime: 'image/jpeg',
@@ -1307,7 +1332,8 @@ function serializeCanvasOutline(raw, maxChars, lang) {
   try {
     data = JSON.parse(raw);
   } catch (e) {
-    return stripImages(raw, lang).slice(0, maxChars);
+    const rawText = stripImages(raw, lang);
+    return maxChars > 0 ? rawText.slice(0, maxChars) : rawText;
   }
   const nodes = data.nodes || [];
   const edges = data.edges || [];
@@ -1335,7 +1361,7 @@ function serializeCanvasOutline(raw, maxChars, lang) {
     }
   }
   let out = lines.join('\n');
-  if (out.length > maxChars) out = out.slice(0, maxChars) + tr('outline.truncated');
+  if (maxChars > 0 && out.length > maxChars) out = out.slice(0, maxChars) + tr('outline.truncated');
   return out;
 }
 
@@ -1913,14 +1939,14 @@ class ButlerView extends ItemView {
     const list = Array.from(files || []);
     if (!list.length) return;
     const cfg = this.plugin.settings || {};
-    const maxAttachments = posInt(cfg.maxAttachments, 6);
-    const maxImageBytes = posInt(cfg.maxImageMB, 25) * 1024 * 1024;
-    const maxImageDim = posInt(cfg.maxImageDim, 1280);
+    const maxAttachments = nonNegInt(cfg.maxAttachments, 6);
+    const maxImageBytes = nonNegInt(cfg.maxImageMB, 25) * 1024 * 1024;
+    const maxImageDim = nonNegInt(cfg.maxImageDim, 1280);
     const imageQuality = posInt(cfg.imageJpegQuality, 84);
-    const maxTextBytes = posInt(cfg.maxTextAttachmentMB, 8) * 1024 * 1024;
-    const maxTextChars = posInt(cfg.maxTextAttachmentChars, 80000);
+    const maxTextBytes = nonNegInt(cfg.maxTextAttachmentMB, 8) * 1024 * 1024;
+    const maxTextChars = nonNegInt(cfg.maxTextAttachmentChars, 80000);
     for (const file of list) {
-      if (this.pendingAttachments.length >= maxAttachments) {
+      if (maxAttachments > 0 && this.pendingAttachments.length >= maxAttachments) {
         new Notice(this.t('attach.limit', { count: maxAttachments }));
         break;
       }
@@ -1942,7 +1968,7 @@ class ButlerView extends ItemView {
           continue;
         }
         if (isImage) {
-          if (file.size > maxImageBytes) {
+          if (maxImageBytes > 0 && file.size > maxImageBytes) {
             new Notice(this.t('attach.tooLarge', { name }));
             continue;
           }
@@ -1972,12 +1998,12 @@ class ButlerView extends ItemView {
           /^text\//i.test(fileType) ||
           fileType === 'application/json'
         ) {
-          if (file.size > maxTextBytes) {
+          if (maxTextBytes > 0 && file.size > maxTextBytes) {
             new Notice(this.t('attach.tooLarge', { name }));
             continue;
           }
           let text = await readBlobAsText(file);
-          const truncated = text.length > maxTextChars;
+          const truncated = maxTextChars > 0 && text.length > maxTextChars;
           if (truncated) text = text.slice(0, maxTextChars);
           this.pendingAttachments.push({
             id: 'att-' + randomHex(4),
@@ -2665,11 +2691,11 @@ class ButlerView extends ItemView {
       .map((n) => plugin.findSkill(n))
       .filter(Boolean);
     const system = plugin.buildSystemPrompt(indexData.text, activeLine, invokedDefs);
+    const histLimit = nonNegInt(plugin.settings.maxHistory, 40);
+    const history = histLimit > 0 ? plugin.messages.slice(-histLimit) : plugin.messages;
     const payload = [
       { role: 'system', content: system },
-      ...plugin.messages
-        .slice(-plugin.settings.maxHistory)
-        .map((m) => this.buildApiMessage(m)),
+      ...history.map((m) => this.buildApiMessage(m)),
     ];
 
     this.showStreamPlaceholder();
@@ -3305,7 +3331,7 @@ function renderButlerSettings(containerEl, plugin, redraw) {
         current: t(presetLabelKey(currentPreset)),
       })
     );
-  for (const name of ['low', 'medium', 'high']) {
+  for (const name of ['low', 'medium', 'high', 'unlimited']) {
     presetSetting.addButton((b) => {
       b.setButtonText(t(presetLabelKey(name)));
       if (currentPreset === name && typeof b.setCta === 'function') b.setCta();
@@ -3334,21 +3360,21 @@ function renderButlerSettings(containerEl, plugin, redraw) {
       });
   };
 
-  addLimitField('maxAttachments', 'settings.maxAttachments', 'settings.maxAttachmentsDesc', 1);
+  addLimitField('maxAttachments', 'settings.maxAttachments', 'settings.maxAttachmentsDesc', 0);
   addLimitField(
     'maxTextAttachmentMB',
     'settings.maxTextAttachmentMB',
     'settings.maxTextAttachmentMBDesc',
-    1
+    0
   );
   addLimitField(
     'maxTextAttachmentChars',
     'settings.maxTextAttachmentChars',
     'settings.maxTextAttachmentCharsDesc',
-    1
+    0
   );
-  addLimitField('maxImageMB', 'settings.maxImageMB', 'settings.maxImageMBDesc', 1);
-  addLimitField('maxImageDim', 'settings.maxImageDim', 'settings.maxImageDimDesc', 1);
+  addLimitField('maxImageMB', 'settings.maxImageMB', 'settings.maxImageMBDesc', 0);
+  addLimitField('maxImageDim', 'settings.maxImageDim', 'settings.maxImageDimDesc', 0);
   addLimitField(
     'imageJpegQuality',
     'settings.imageJpegQuality',
@@ -3356,33 +3382,33 @@ function renderButlerSettings(containerEl, plugin, redraw) {
     1,
     100
   );
-  addLimitField('maxToolImages', 'settings.maxToolImages', 'settings.maxToolImagesDesc', 1);
+  addLimitField('maxToolImages', 'settings.maxToolImages', 'settings.maxToolImagesDesc', 0);
   addLimitField(
     'maxToolResultChars',
     'settings.maxToolResult',
     'settings.maxToolResultDesc',
-    200
+    0
   );
-  addLimitField('maxHistory', 'settings.maxHistory', 'settings.maxHistoryDesc', 1);
-  addLimitField('maxToolRounds', 'settings.maxToolRounds', 'settings.maxToolRoundsDesc', 1);
-  addLimitField('requestTimeout', 'settings.requestTimeout', 'settings.requestTimeoutDesc', 1);
+  addLimitField('maxHistory', 'settings.maxHistory', 'settings.maxHistoryDesc', 0);
+  addLimitField('maxToolRounds', 'settings.maxToolRounds', 'settings.maxToolRoundsDesc', 0);
+  addLimitField('requestTimeout', 'settings.requestTimeout', 'settings.requestTimeoutDesc', 0);
   addLimitField(
     'maxStoredMessages',
     'settings.maxStoredMessages',
     'settings.maxStoredMessagesDesc',
-    1
+    0
   );
   addLimitField(
     'searchMaxResults',
     'settings.searchMaxResults',
     'settings.searchMaxResultsDesc',
-    1
+    0
   );
   addLimitField(
     'listFilesMaxLimit',
     'settings.listFilesMaxLimit',
     'settings.listFilesMaxLimitDesc',
-    1
+    0
   );
 }
 
@@ -3559,12 +3585,16 @@ class AiButlerPlugin extends Plugin {
   }
 
   async saveAll() {
-    const keep = posInt(this.settings.maxStoredMessages, 100);
+    const keep = nonNegInt(this.settings.maxStoredMessages, 100);
     await this.saveData({
       settings: this.settings,
       sessions: this.sessions.map((s) => ({
         ...s,
-        messages: Array.isArray(s.messages) ? s.messages.slice(-keep) : [],
+        messages: Array.isArray(s.messages)
+          ? keep > 0
+            ? s.messages.slice(-keep)
+            : s.messages.slice()
+          : [],
       })),
       activeSessionId: this.activeSessionId,
     });
@@ -3840,13 +3870,14 @@ class AiButlerPlugin extends Plugin {
   }
 
   createRun() {
-    const seconds = Math.max(5, parseInt(this.settings.requestTimeout, 10) || 120);
+    const seconds = nonNegInt(this.settings.requestTimeout, 120);
+    const timeoutMs = seconds === 0 ? 0 : Math.max(5, seconds) * 1000;
     const run = {
       id: ++this.runSeq,
       aborted: false,
       cancel: null,
       onAbort: null,
-      timeoutMs: seconds * 1000,
+      timeoutMs,
       images: [],
       imageCount: 0,
     };
@@ -3883,14 +3914,22 @@ class AiButlerPlugin extends Plugin {
   }
 
   async requestWithTimeout(req, run, timeoutMs) {
-    const ms = timeoutMs || (run && run.timeoutMs) || 120000;
+    const rawMs =
+      timeoutMs !== undefined
+        ? timeoutMs
+        : run && run.timeoutMs !== undefined
+          ? run.timeoutMs
+          : 120000;
+    const ms = rawMs > 0 ? rawMs : 0;
     const seconds = Math.round(ms / 1000);
     let timer = null;
     let cancel = null;
     const guard = new Promise((_, reject) => {
-      timer = setTimeout(() => {
-        reject(new Error(this.t('tool.err.timeout', { seconds })));
-      }, ms);
+      if (ms > 0) {
+        timer = setTimeout(() => {
+          reject(new Error(this.t('tool.err.timeout', { seconds })));
+        }, ms);
+      }
       cancel = () => reject(new Error('__aborted__'));
       if (run) run.cancel = cancel;
     });
@@ -4649,7 +4688,9 @@ class AiButlerPlugin extends Plugin {
     } catch (e) {
       out = 'ERROR: ' + (e && e.message ? e.message : String(e));
     }
-    return String(out || '').slice(0, this.settings.maxToolResultChars);
+    const maxOut = nonNegInt(this.settings.maxToolResultChars, 8000);
+    const outText = String(out || '');
+    return maxOut > 0 ? outText.slice(0, maxOut) : outText;
   }
 
   async toolReadSkill(args) {
@@ -4704,8 +4745,9 @@ class AiButlerPlugin extends Plugin {
           : extRaw;
     const imageFilter = ext === 'image';
     const docFilter = ext === 'document';
-    const maxLimit = posInt(this.settings.listFilesMaxLimit, 500);
-    const limit = Math.max(1, Math.min(maxLimit, parseInt(args.limit, 10) || 120));
+    const maxLimit = nonNegInt(this.settings.listFilesMaxLimit, 500);
+    let limit = Math.max(1, parseInt(args.limit, 10) || 120);
+    if (maxLimit > 0) limit = Math.min(maxLimit, limit);
     const files = this.app.vault.getFiles().filter((f) => !this.isHidden(f.path));
     const filtered = files.filter((f) => {
       if (folder && !(f.path === folder || f.path.startsWith(folder + '/'))) return false;
@@ -4840,8 +4882,9 @@ class AiButlerPlugin extends Plugin {
   async toolSearchVault(args) {
     const query = String(args.query || '').trim();
     if (!query) return this.t('tool.err.queryRequired');
-    const maxResults = posInt(this.settings.searchMaxResults, 20);
-    const limit = Math.max(1, Math.min(maxResults, parseInt(args.limit, 10) || 5));
+    const maxResults = nonNegInt(this.settings.searchMaxResults, 20);
+    let limit = Math.max(1, parseInt(args.limit, 10) || 5);
+    if (maxResults > 0) limit = Math.min(maxResults, limit);
     const mode = ['hybrid', 'keyword', 'semantic'].includes(args.mode) ? args.mode : 'hybrid';
 
     let kw = [];
@@ -4961,7 +5004,8 @@ class AiButlerPlugin extends Plugin {
       }
       return this.t('tool.err.readFailed', { msg: e && e.message ? e.message : String(e) });
     }
-    const limit = Math.max(200, posInt(this.settings.maxToolResultChars, 8000));
+    const configured = nonNegInt(this.settings.maxToolResultChars, 8000);
+    const limit = configured === 0 ? Infinity : Math.max(200, configured);
     const offset = Math.max(0, parseInt(args.offset, 10) || 0);
     const requested = posInt(args.max_chars, limit);
     let cap = Math.max(1, Math.min(limit, requested));
@@ -5034,11 +5078,13 @@ class AiButlerPlugin extends Plugin {
       else if (n.file) body = `file: ${n.file}${n.subpath ? '#' + n.subpath : ''}`;
       else if (n.url) body = `url: ${n.url}`;
       else if (n.label) body = `label: ${stripImages(String(n.label), this.lang)}`;
-      return (out + body).slice(0, this.settings.maxToolResultChars);
+      const maxOut = nonNegInt(this.settings.maxToolResultChars, 8000);
+      const full = out + body;
+      return maxOut > 0 ? full.slice(0, maxOut) : full;
     }
     return serializeCanvasOutline(
       JSON.stringify({ nodes, edges }),
-      this.settings.maxToolResultChars,
+      nonNegInt(this.settings.maxToolResultChars, 8000),
       this.lang
     );
   }
@@ -5054,12 +5100,12 @@ class AiButlerPlugin extends Plugin {
       return this.t('tool.err.notImage', { path: file.path });
     }
     if (!run) return this.t('tool.err.imageReadFailed', { msg: 'no active run' });
-    const maxImages = posInt(this.settings.maxToolImages, 4);
-    if ((run.imageCount || 0) >= maxImages) {
+    const maxImages = nonNegInt(this.settings.maxToolImages, 4);
+    if (maxImages > 0 && (run.imageCount || 0) >= maxImages) {
       return this.t('tool.err.imageLimit', { count: maxImages });
     }
-    const maxImageBytes = posInt(this.settings.maxImageMB, 25) * 1024 * 1024;
-    if (file.stat && file.stat.size > maxImageBytes) {
+    const maxImageBytes = nonNegInt(this.settings.maxImageMB, 25) * 1024 * 1024;
+    if (maxImageBytes > 0 && file.stat && file.stat.size > maxImageBytes) {
       return this.t('tool.err.imageTooLarge', { path: file.path });
     }
     const mimeMap = {
@@ -5078,7 +5124,7 @@ class AiButlerPlugin extends Plugin {
       const buffer = await this.app.vault.readBinary(file);
       const blob = new Blob([buffer], { type: mime });
       const prepared = await prepareImageAttachment(blob, {
-        maxDim: posInt(this.settings.maxImageDim, 1280),
+        maxDim: nonNegInt(this.settings.maxImageDim, 1280),
         quality: posInt(this.settings.imageJpegQuality, 84),
       });
       if (!Array.isArray(run.images)) run.images = [];
@@ -5520,9 +5566,9 @@ class AiButlerPlugin extends Plugin {
   async runAgent(payload, handlers, run) {
     const activeRun = run || this.activeRun || this.createRun();
     const messages = payload.slice();
-    const maxRounds = Math.max(1, parseInt(this.settings.maxToolRounds, 10) || 50);
+    const maxRounds = nonNegInt(this.settings.maxToolRounds, 50);
 
-    for (let round = 0; round < maxRounds; round++) {
+    for (let round = 0; maxRounds === 0 || round < maxRounds; round++) {
       if (activeRun.aborted) {
         handlers.onDone(true);
         return;

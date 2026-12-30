@@ -57,7 +57,7 @@ By default the plugin follows Obsidian's interface language (Chinese or English;
 
 ### Limits and presets
 
-**Settings → AI Butler → Limits & presets** offers three one-click presets: **Low / Medium / High** (editing any field switches the label to Custom). Every limit is a plain positive number you can also set individually:
+**Settings → AI Butler → Limits & presets** offers four one-click presets: **Low / Medium / High / Unlimited** (editing any field switches the label to Custom). Every limit is a plain non-negative number you can also set individually; **0 means unlimited** for that item (image JPEG quality stays 1–100):
 
 - Max attachments per message, plain-text attachment size (MB) and character limit, image size (MB), image max dimension (px), JPEG quality (1–100), max images read per answer
 - Max tool-result characters, history messages, tool-call rounds, request timeout (seconds)
@@ -173,7 +173,7 @@ MIT
 
 ### 限制与预设
 
-**设置 → AI Butler → 限制与预设** 提供三个一键预设：**低 / 中 / 高**（单独修改任意一项后自动变为「自定义」）。每一项限制同时也是可直接填写的数字：
+**设置 → AI Butler → 限制与预设** 提供四个一键预设：**低 / 中 / 高 / 无限制**（单独修改任意一项后自动变为「自定义」）。每一项限制同时也是可直接填写的数字，**填 0 表示该项无限制**（JPEG 质量仍为 1–100）：
 
 - 每条消息最多附件数、纯文本附件大小（MB）与字符上限、图片大小（MB）、图片最长边（px）、JPEG 质量（1–100）、单次回答最多读图张数
 - 单次工具结果字符上限、历史消息条数、工具调用轮数、请求超时（秒）
