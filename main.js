@@ -32953,11 +32953,6 @@ var ATTACH_TEXT_EXT = /* @__PURE__ */ new Set([
 ]);
 var ATTACH_IMAGE_EXT = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "heic", "heif"]);
 var DOC_EXT = /* @__PURE__ */ new Set(["pdf", "docx", "docm"]);
-var MAX_ATTACHMENTS = 6;
-var MAX_TOOL_IMAGES = 4;
-var MAX_ATTACH_TEXT_CHARS = 8e4;
-var MAX_ATTACH_TEXT_BYTES = 8 * 1024 * 1024;
-var MAX_ATTACH_IMAGE_BYTES = 25 * 1024 * 1024;
 var DEFAULT_SYSTEM_ZH = `\u4F60\u662F\u8FD9\u4E2A Obsidian \u4ED3\u5E93\u7684 AI Butler\u3002
 \u4F60\u80FD\u770B\u5230\u4E00\u4EFD\u4ED3\u5E93\u76EE\u5F55\u7D22\u5F15\uFF0C\u5E76\u4E14\u53EF\u4EE5\u8C03\u7528\u5DE5\u5177\u8BBF\u95EE\u4ED3\u5E93\uFF1Alist_files\u3001search_vault\u3001read_file\u3001read_canvas\u3001get_active_context\u3001read_image\u3002
 search_vault \u652F\u6301 hybrid\uFF08\u5173\u952E\u8BCD+\u8BED\u4E49\uFF09\u3001keyword\u3001semantic \u4E09\u79CD\u6A21\u5F0F\uFF1B\u627E\u6982\u5FF5\u65F6\u4F18\u5148\u7528 hybrid \u6216 semantic\u3002
@@ -33163,6 +33158,36 @@ var I18N = {
     "settings.requestTimeoutDesc": "\u5355\u6B21 API \u8BF7\u6C42\u7684\u6700\u957F\u7B49\u5F85\u65F6\u95F4\uFF0C\u9ED8\u8BA4 120 \u79D2\uFF1B\u8D85\u65F6\u540E\u53EF\u5728\u5BF9\u8BDD\u91CC\u76F4\u63A5\u91CD\u8BD5\u3002",
     "settings.noteFolder": "\u5B58\u4E3A\u7B14\u8BB0\u76EE\u5F55",
     "settings.noteFolderDesc": "\u201C\u5B58\u4E3A\u7B14\u8BB0\u201D\u548C\u5BFC\u51FA\u4F1A\u8BDD\u4F7F\u7528\u7684\u4ED3\u5E93\u76EE\u5F55\uFF0C\u9ED8\u8BA4 AI Butler\u3002",
+    "settings.limits": "\u9650\u5236\u4E0E\u9884\u8BBE",
+    "settings.limitPreset": "\u9650\u5236\u9884\u8BBE",
+    "settings.limitPresetDesc": "\u4E00\u952E\u5957\u7528\u4E00\u7EC4\u9650\u5236\u503C\uFF1B\u5355\u72EC\u4FEE\u6539\u4EFB\u610F\u4E00\u9879\u540E\u53D8\u4E3A\u300C\u81EA\u5B9A\u4E49\u300D\u3002\u5F53\u524D\uFF1A{current}",
+    "settings.limitPresetLow": "\u4F4E",
+    "settings.limitPresetMedium": "\u4E2D",
+    "settings.limitPresetHigh": "\u9AD8",
+    "settings.limitPresetCustom": "\u81EA\u5B9A\u4E49",
+    "settings.limitPresetLowHint": "\u66F4\u7D27\u3001\u7701 token",
+    "settings.limitPresetMediumHint": "\u9ED8\u8BA4\u503C",
+    "settings.limitPresetHighHint": "\u66F4\u5BBD\u677E",
+    "settings.maxAttachments": "\u6BCF\u6761\u6D88\u606F\u6700\u591A\u9644\u4EF6\u6570",
+    "settings.maxAttachmentsDesc": "\u6587\u672C\u3001PDF/Word\u3001\u56FE\u7247\u5408\u8BA1\uFF1B\u9ED8\u8BA4 6\u3002",
+    "settings.maxTextAttachmentMB": "\u7EAF\u6587\u672C\u9644\u4EF6\u5927\u5C0F\u4E0A\u9650\uFF08MB\uFF09",
+    "settings.maxTextAttachmentMBDesc": "\u53EA\u5F71\u54CD\u666E\u901A\u6587\u672C\u6587\u4EF6\uFF08PDF/Word \u4E0D\u9650\uFF09\uFF1B\u9ED8\u8BA4 8\u3002",
+    "settings.maxTextAttachmentChars": "\u7EAF\u6587\u672C\u9644\u4EF6\u5B57\u7B26\u4E0A\u9650",
+    "settings.maxTextAttachmentCharsDesc": "\u53EA\u5F71\u54CD\u666E\u901A\u6587\u672C\u6587\u4EF6\uFF0C\u8D85\u51FA\u622A\u65AD\uFF1B\u9ED8\u8BA4 80000\u3002",
+    "settings.maxImageMB": "\u56FE\u7247\u5927\u5C0F\u4E0A\u9650\uFF08MB\uFF09",
+    "settings.maxImageMBDesc": "\u9644\u4EF6\u4E0E read_image \u5171\u7528\uFF1B\u9ED8\u8BA4 25\u3002",
+    "settings.maxImageDim": "\u56FE\u7247\u6700\u957F\u8FB9\uFF08px\uFF09",
+    "settings.maxImageDimDesc": "\u8D85\u8FC7\u5219\u538B\u7F29\u5230\u8BE5\u6700\u957F\u8FB9\uFF1B\u9ED8\u8BA4 1280\u3002",
+    "settings.imageJpegQuality": "\u56FE\u7247 JPEG \u8D28\u91CF\uFF081\u2013100\uFF09",
+    "settings.imageJpegQualityDesc": "\u538B\u7F29\u56FE\u7247\u65F6\u7684\u8D28\u91CF\uFF1B\u9ED8\u8BA4 84\u3002",
+    "settings.maxToolImages": "\u5355\u6B21\u56DE\u7B54\u6700\u591A\u8BFB\u56FE\uFF08\u5F20\uFF09",
+    "settings.maxToolImagesDesc": "\u6A21\u578B\u8C03\u7528 read_image \u7684\u6B21\u6570\u4E0A\u9650\uFF1B\u9ED8\u8BA4 4\u3002",
+    "settings.maxStoredMessages": "\u6BCF\u4E2A\u4F1A\u8BDD\u4FDD\u5B58\u6D88\u606F\u6570",
+    "settings.maxStoredMessagesDesc": "\u5199\u76D8\u65F6\u6BCF\u4E2A\u4F1A\u8BDD\u4FDD\u7559\u7684\u6700\u8FD1\u6D88\u606F\u6761\u6570\uFF1B\u9ED8\u8BA4 100\uFF0C\u8C03\u5927\u540E\u91CD\u5F00 Obsidian \u4E0D\u4E22\u65E7\u6D88\u606F\u3002",
+    "settings.searchMaxResults": "search_vault \u6700\u591A\u8FD4\u56DE\u6761\u6570",
+    "settings.searchMaxResultsDesc": "\u5355\u6B21\u68C0\u7D22\u6700\u591A\u8FD4\u56DE\u591A\u5C11\u6761\uFF1B\u9ED8\u8BA4 20\u3002",
+    "settings.listFilesMaxLimit": "list_files \u6700\u591A\u8FD4\u56DE\u6587\u4EF6\u6570",
+    "settings.listFilesMaxLimitDesc": "\u5355\u6B21\u5217\u6587\u4EF6\u6700\u591A\u8FD4\u56DE\u591A\u5C11\u6761\uFF1B\u9ED8\u8BA4 500\u3002",
     "writeConfirm.title": "\u5141\u8BB8 AI \u5199\u5165\uFF1F",
     "writeConfirm.confirm": "\u5141\u8BB8\u5199\u5165",
     "writeConfirm.cancelled": "\u7528\u6237\u53D6\u6D88\u4E86\u5199\u5165\u64CD\u4F5C\u3002",
@@ -33518,6 +33543,36 @@ var I18N = {
     "settings.requestTimeoutDesc": "Maximum wait for one API request (default 120 seconds). After a timeout you can retry from the chat.",
     "settings.noteFolder": "Save-as-note folder",
     "settings.noteFolderDesc": "Vault folder used by \u201CSave as note\u201D and chat export (default: AI Butler).",
+    "settings.limits": "Limits & presets",
+    "settings.limitPreset": "Limit preset",
+    "settings.limitPresetDesc": "Apply a group of limits with one click; editing any field switches to Custom. Current: {current}",
+    "settings.limitPresetLow": "Low",
+    "settings.limitPresetMedium": "Medium",
+    "settings.limitPresetHigh": "High",
+    "settings.limitPresetCustom": "Custom",
+    "settings.limitPresetLowHint": "Tighter, fewer tokens",
+    "settings.limitPresetMediumHint": "Defaults",
+    "settings.limitPresetHighHint": "More generous",
+    "settings.maxAttachments": "Max attachments per message",
+    "settings.maxAttachmentsDesc": "Text, PDF/Word and images combined; default 6.",
+    "settings.maxTextAttachmentMB": "Plain-text attachment size limit (MB)",
+    "settings.maxTextAttachmentMBDesc": "Plain-text files only (PDF/Word are unlimited); default 8.",
+    "settings.maxTextAttachmentChars": "Plain-text attachment character limit",
+    "settings.maxTextAttachmentCharsDesc": "Plain-text files only; longer text is truncated; default 80000.",
+    "settings.maxImageMB": "Image size limit (MB)",
+    "settings.maxImageMBDesc": "Shared by attachments and read_image; default 25.",
+    "settings.maxImageDim": "Image max dimension (px)",
+    "settings.maxImageDimDesc": "Images longer than this are resized; default 1280.",
+    "settings.imageJpegQuality": "Image JPEG quality (1-100)",
+    "settings.imageJpegQualityDesc": "Quality used when recompressing images; default 84.",
+    "settings.maxToolImages": "Max images read per answer",
+    "settings.maxToolImagesDesc": "Limit on read_image calls per answer; default 4.",
+    "settings.maxStoredMessages": "Messages saved per chat",
+    "settings.maxStoredMessagesDesc": "Recent messages kept per chat when saving; default 100. Raise it to keep older messages after reopening Obsidian.",
+    "settings.searchMaxResults": "search_vault max results",
+    "settings.searchMaxResultsDesc": "Maximum results returned by one search; default 20.",
+    "settings.listFilesMaxLimit": "list_files max files",
+    "settings.listFilesMaxLimitDesc": "Maximum files returned by one list_files call; default 500.",
     "writeConfirm.title": "Allow AI to write?",
     "writeConfirm.confirm": "Allow write",
     "writeConfirm.cancelled": "The user declined this write.",
@@ -33746,8 +33801,101 @@ var DEFAULT_SETTINGS = {
   embeddingModel: "qwen3-embedding-8b",
   embeddingApiKey: "",
   embeddingDimensions: 1024,
-  allowWrites: true
+  allowWrites: true,
+  maxAttachments: 6,
+  maxTextAttachmentMB: 8,
+  maxTextAttachmentChars: 8e4,
+  maxImageMB: 25,
+  maxImageDim: 1280,
+  imageJpegQuality: 84,
+  maxToolImages: 4,
+  maxStoredMessages: 100,
+  searchMaxResults: 20,
+  listFilesMaxLimit: 500
 };
+var LIMIT_PRESET_KEYS = [
+  "maxAttachments",
+  "maxTextAttachmentMB",
+  "maxTextAttachmentChars",
+  "maxImageMB",
+  "maxImageDim",
+  "imageJpegQuality",
+  "maxToolImages",
+  "maxToolResultChars",
+  "maxHistory",
+  "maxToolRounds",
+  "requestTimeout",
+  "maxStoredMessages",
+  "searchMaxResults",
+  "listFilesMaxLimit"
+];
+var LIMIT_PRESETS = {
+  low: {
+    maxAttachments: 3,
+    maxTextAttachmentMB: 2,
+    maxTextAttachmentChars: 2e4,
+    maxImageMB: 10,
+    maxImageDim: 1024,
+    imageJpegQuality: 75,
+    maxToolImages: 2,
+    maxToolResultChars: 4e3,
+    maxHistory: 20,
+    maxToolRounds: 20,
+    requestTimeout: 60,
+    maxStoredMessages: 50,
+    searchMaxResults: 10,
+    listFilesMaxLimit: 200
+  },
+  medium: {
+    maxAttachments: 6,
+    maxTextAttachmentMB: 8,
+    maxTextAttachmentChars: 8e4,
+    maxImageMB: 25,
+    maxImageDim: 1280,
+    imageJpegQuality: 84,
+    maxToolImages: 4,
+    maxToolResultChars: 8e3,
+    maxHistory: 40,
+    maxToolRounds: 50,
+    requestTimeout: 120,
+    maxStoredMessages: 100,
+    searchMaxResults: 20,
+    listFilesMaxLimit: 500
+  },
+  high: {
+    maxAttachments: 12,
+    maxTextAttachmentMB: 32,
+    maxTextAttachmentChars: 2e5,
+    maxImageMB: 50,
+    maxImageDim: 2048,
+    imageJpegQuality: 92,
+    maxToolImages: 8,
+    maxToolResultChars: 16e3,
+    maxHistory: 80,
+    maxToolRounds: 100,
+    requestTimeout: 300,
+    maxStoredMessages: 500,
+    searchMaxResults: 50,
+    listFilesMaxLimit: 1e3
+  }
+};
+function posInt(value, fallback) {
+  const n2 = parseInt(value, 10);
+  return Number.isFinite(n2) && n2 > 0 ? n2 : fallback;
+}
+function currentLimitPreset(settings) {
+  for (const name of ["low", "medium", "high"]) {
+    const preset = LIMIT_PRESETS[name];
+    if (LIMIT_PRESET_KEYS.every((k2) => Number(settings[k2]) === Number(preset[k2]))) return name;
+  }
+  return "custom";
+}
+function applyLimitPreset(settings, name) {
+  const preset = LIMIT_PRESETS[name];
+  if (!preset) return false;
+  for (const k2 of LIMIT_PRESET_KEYS) settings[k2] = preset[k2];
+  return true;
+}
 function estTokens(s2) {
   let cjk = 0;
   for (let i2 = 0; i2 < s2.length; i2++) {
@@ -33846,7 +33994,9 @@ function loadImageElement(src) {
     img.src = src;
   });
 }
-async function prepareImageAttachment(file) {
+async function prepareImageAttachment(file, opts = {}) {
+  const maxDim = posInt(opts.maxDim, 1280);
+  const qualityPct = Math.min(100, Math.max(1, posInt(opts.quality, 84)));
   const originalUrl = await readBlobAsDataUrl(file);
   const img = await loadImageElement(originalUrl);
   const width = img.naturalWidth || img.width;
@@ -33854,7 +34004,7 @@ async function prepareImageAttachment(file) {
   if (!width || !height) throw new Error("empty image");
   const dataBytes = (url) => Math.max(0, Math.round((url.length - url.indexOf(",") - 1) * 3 / 4));
   const bytes = dataBytes(originalUrl);
-  const isSmallImage = width <= 1280 && height <= 1280 && bytes <= 1024 * 1024 && /^data:image\/(png|jpeg|webp);/i.test(originalUrl);
+  const isSmallImage = width <= maxDim && height <= maxDim && bytes <= 1024 * 1024 && /^data:image\/(png|jpeg|webp);/i.test(originalUrl);
   if (isSmallImage) {
     return {
       dataUrl: originalUrl,
@@ -33864,8 +34014,8 @@ async function prepareImageAttachment(file) {
       size: bytes
     };
   }
-  const encode = (maxDim, quality) => {
-    const scale2 = Math.min(1, maxDim / Math.max(width, height));
+  const encode = (limitDim, qualityPctValue) => {
+    const scale2 = Math.min(1, limitDim / Math.max(width, height));
     const w2 = Math.max(1, Math.round(width * scale2));
     const h2 = Math.max(1, Math.round(height * scale2));
     const canvas = document.createElement("canvas");
@@ -33876,15 +34026,18 @@ async function prepareImageAttachment(file) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, w2, h2);
     ctx.drawImage(img, 0, 0, w2, h2);
-    return canvas.toDataURL("image/jpeg", quality);
+    return canvas.toDataURL("image/jpeg", Math.min(1, Math.max(0.01, qualityPctValue / 100)));
   };
-  let dataUrl = encode(1280, 0.84);
+  let dataUrl = encode(maxDim, qualityPct);
   let size = dataBytes(dataUrl);
   if (size > 1800 * 1024) {
-    dataUrl = encode(1024, 0.78);
+    dataUrl = encode(
+      Math.max(256, Math.round(maxDim * 0.8)),
+      Math.max(1, qualityPct - 6)
+    );
     size = dataBytes(dataUrl);
   }
-  const scale = Math.min(1, 1280 / Math.max(width, height));
+  const scale = Math.min(1, maxDim / Math.max(width, height));
   return {
     dataUrl,
     mime: "image/jpeg",
@@ -34599,9 +34752,16 @@ var ButlerView = class extends ItemView {
   async addPickedFiles(files) {
     const list = Array.from(files || []);
     if (!list.length) return;
+    const cfg = this.plugin.settings || {};
+    const maxAttachments = posInt(cfg.maxAttachments, 6);
+    const maxImageBytes = posInt(cfg.maxImageMB, 25) * 1024 * 1024;
+    const maxImageDim = posInt(cfg.maxImageDim, 1280);
+    const imageQuality = posInt(cfg.imageJpegQuality, 84);
+    const maxTextBytes = posInt(cfg.maxTextAttachmentMB, 8) * 1024 * 1024;
+    const maxTextChars = posInt(cfg.maxTextAttachmentChars, 8e4);
     for (const file of list) {
-      if (this.pendingAttachments.length >= MAX_ATTACHMENTS) {
-        new Notice(this.t("attach.limit", { count: MAX_ATTACHMENTS }));
+      if (this.pendingAttachments.length >= maxAttachments) {
+        new Notice(this.t("attach.limit", { count: maxAttachments }));
         break;
       }
       const name = file.name || "file";
@@ -34617,11 +34777,14 @@ var ButlerView = class extends ItemView {
           continue;
         }
         if (isImage) {
-          if (file.size > MAX_ATTACH_IMAGE_BYTES) {
+          if (file.size > maxImageBytes) {
             new Notice(this.t("attach.tooLarge", { name }));
             continue;
           }
-          const prepared = await prepareImageAttachment(file);
+          const prepared = await prepareImageAttachment(file, {
+            maxDim: maxImageDim,
+            quality: imageQuality
+          });
           this.pendingAttachments.push({
             id: "att-" + randomHex(4),
             kind: "image",
@@ -34640,13 +34803,13 @@ var ButlerView = class extends ItemView {
             pagesTruncated: null
           });
         } else if (ATTACH_TEXT_EXT.has(ext) || /^text\//i.test(fileType) || fileType === "application/json") {
-          if (file.size > MAX_ATTACH_TEXT_BYTES) {
+          if (file.size > maxTextBytes) {
             new Notice(this.t("attach.tooLarge", { name }));
             continue;
           }
           let text = await readBlobAsText(file);
-          const truncated = text.length > MAX_ATTACH_TEXT_CHARS;
-          if (truncated) text = text.slice(0, MAX_ATTACH_TEXT_CHARS);
+          const truncated = text.length > maxTextChars;
+          if (truncated) text = text.slice(0, maxTextChars);
           this.pendingAttachments.push({
             id: "att-" + randomHex(4),
             kind: "text",
@@ -35758,33 +35921,6 @@ function renderButlerSettings(containerEl, plugin, redraw) {
       await plugin.saveAll();
     })
   );
-  new Setting(containerEl).setName(t2("settings.maxToolRounds")).setDesc(t2("settings.maxToolRoundsDesc")).addText(
-    (ta2) => ta2.setValue(String(plugin.settings.maxToolRounds)).onChange(async (v2) => {
-      const n2 = parseInt(v2, 10);
-      if (!Number.isNaN(n2) && n2 > 0) {
-        plugin.settings.maxToolRounds = n2;
-        await plugin.saveAll();
-      }
-    })
-  );
-  new Setting(containerEl).setName(t2("settings.maxToolResult")).setDesc(t2("settings.maxToolResultDesc")).addText(
-    (ta2) => ta2.setValue(String(plugin.settings.maxToolResultChars)).onChange(async (v2) => {
-      const n2 = parseInt(v2, 10);
-      if (!Number.isNaN(n2) && n2 > 200) {
-        plugin.settings.maxToolResultChars = n2;
-        await plugin.saveAll();
-      }
-    })
-  );
-  new Setting(containerEl).setName(t2("settings.maxHistory")).setDesc(t2("settings.maxHistoryDesc")).addText(
-    (ta2) => ta2.setValue(String(plugin.settings.maxHistory)).onChange(async (v2) => {
-      const n2 = parseInt(v2, 10);
-      if (!Number.isNaN(n2) && n2 > 0) {
-        plugin.settings.maxHistory = n2;
-        await plugin.saveAll();
-      }
-    })
-  );
   new Setting(containerEl).setName(t2("settings.confirmWrites")).setDesc(t2("settings.confirmWritesDesc")).addToggle(
     (ta2) => ta2.setValue(plugin.settings.confirmWrites !== false).onChange(async (v2) => {
       plugin.settings.confirmWrites = v2;
@@ -35813,15 +35949,6 @@ function renderButlerSettings(containerEl, plugin, redraw) {
       }
     })
   );
-  new Setting(containerEl).setName(t2("settings.requestTimeout")).setDesc(t2("settings.requestTimeoutDesc")).addText(
-    (ta2) => ta2.setValue(String(plugin.settings.requestTimeout)).onChange(async (v2) => {
-      const n2 = parseInt(v2, 10);
-      if (!Number.isNaN(n2) && n2 > 0) {
-        plugin.settings.requestTimeout = n2;
-        await plugin.saveAll();
-      }
-    })
-  );
   new Setting(containerEl).setName(t2("settings.openOnStartup")).addToggle(
     (ta2) => ta2.setValue(!!plugin.settings.openOnStartup).onChange(async (v2) => {
       plugin.settings.openOnStartup = v2;
@@ -35830,6 +35957,88 @@ function renderButlerSettings(containerEl, plugin, redraw) {
   );
   new Setting(containerEl).setName(t2("settings.refreshIndex")).addButton(
     (b3) => b3.setButtonText(t2("settings.refresh")).onClick(() => plugin.refreshIndex(false))
+  );
+  new Setting(containerEl).setName(t2("settings.limits")).setHeading();
+  const presetLabelKey = (name) => "settings.limitPreset" + name.charAt(0).toUpperCase() + name.slice(1);
+  const currentPreset = currentLimitPreset(plugin.settings);
+  const presetSetting = new Setting(containerEl).setName(t2("settings.limitPreset")).setDesc(
+    t2("settings.limitPresetDesc", {
+      current: t2(presetLabelKey(currentPreset))
+    })
+  );
+  for (const name of ["low", "medium", "high"]) {
+    presetSetting.addButton((b3) => {
+      b3.setButtonText(t2(presetLabelKey(name)));
+      if (currentPreset === name && typeof b3.setCta === "function") b3.setCta();
+      b3.onClick(async () => {
+        applyLimitPreset(plugin.settings, name);
+        await plugin.saveAll();
+        if (redraw) redraw();
+      });
+    });
+  }
+  const addLimitField = (key, nameKey, descKey, min, max2) => {
+    new Setting(containerEl).setName(t2(nameKey)).setDesc(t2(descKey)).addText((ta2) => {
+      ta2.inputEl.type = "number";
+      ta2.setValue(String(plugin.settings[key]));
+      ta2.onChange(async (v2) => {
+        const n2 = parseInt(v2, 10);
+        if (!Number.isNaN(n2) && n2 >= min && (max2 === void 0 || n2 <= max2)) {
+          plugin.settings[key] = n2;
+          await plugin.saveAll();
+        }
+      });
+    });
+  };
+  addLimitField("maxAttachments", "settings.maxAttachments", "settings.maxAttachmentsDesc", 1);
+  addLimitField(
+    "maxTextAttachmentMB",
+    "settings.maxTextAttachmentMB",
+    "settings.maxTextAttachmentMBDesc",
+    1
+  );
+  addLimitField(
+    "maxTextAttachmentChars",
+    "settings.maxTextAttachmentChars",
+    "settings.maxTextAttachmentCharsDesc",
+    1
+  );
+  addLimitField("maxImageMB", "settings.maxImageMB", "settings.maxImageMBDesc", 1);
+  addLimitField("maxImageDim", "settings.maxImageDim", "settings.maxImageDimDesc", 1);
+  addLimitField(
+    "imageJpegQuality",
+    "settings.imageJpegQuality",
+    "settings.imageJpegQualityDesc",
+    1,
+    100
+  );
+  addLimitField("maxToolImages", "settings.maxToolImages", "settings.maxToolImagesDesc", 1);
+  addLimitField(
+    "maxToolResultChars",
+    "settings.maxToolResult",
+    "settings.maxToolResultDesc",
+    200
+  );
+  addLimitField("maxHistory", "settings.maxHistory", "settings.maxHistoryDesc", 1);
+  addLimitField("maxToolRounds", "settings.maxToolRounds", "settings.maxToolRoundsDesc", 1);
+  addLimitField("requestTimeout", "settings.requestTimeout", "settings.requestTimeoutDesc", 1);
+  addLimitField(
+    "maxStoredMessages",
+    "settings.maxStoredMessages",
+    "settings.maxStoredMessagesDesc",
+    1
+  );
+  addLimitField(
+    "searchMaxResults",
+    "settings.searchMaxResults",
+    "settings.searchMaxResultsDesc",
+    1
+  );
+  addLimitField(
+    "listFilesMaxLimit",
+    "settings.listFilesMaxLimit",
+    "settings.listFilesMaxLimitDesc",
+    1
   );
 }
 var ButlerSettingTab = class extends PluginSettingTab {
@@ -35985,11 +36194,12 @@ var AiButlerPlugin = class extends Plugin {
     view.setStatus("");
   }
   async saveAll() {
+    const keep = posInt(this.settings.maxStoredMessages, 100);
     await this.saveData({
       settings: this.settings,
       sessions: this.sessions.map((s2) => ({
         ...s2,
-        messages: Array.isArray(s2.messages) ? s2.messages.slice(-100) : []
+        messages: Array.isArray(s2.messages) ? s2.messages.slice(-keep) : []
       })),
       activeSessionId: this.activeSessionId
     });
@@ -37057,7 +37267,8 @@ var AiButlerPlugin = class extends Plugin {
     const ext = extRaw === "images" || extRaw === "img" ? "image" : extRaw === "documents" || extRaw === "docs" ? "document" : extRaw;
     const imageFilter = ext === "image";
     const docFilter = ext === "document";
-    const limit = Math.max(1, Math.min(500, parseInt(args.limit, 10) || 120));
+    const maxLimit = posInt(this.settings.listFilesMaxLimit, 500);
+    const limit = Math.max(1, Math.min(maxLimit, parseInt(args.limit, 10) || 120));
     const files = this.app.vault.getFiles().filter((f2) => !this.isHidden(f2.path));
     const filtered = files.filter((f2) => {
       if (folder && !(f2.path === folder || f2.path.startsWith(folder + "/"))) return false;
@@ -37183,7 +37394,8 @@ var AiButlerPlugin = class extends Plugin {
   async toolSearchVault(args) {
     const query = String(args.query || "").trim();
     if (!query) return this.t("tool.err.queryRequired");
-    const limit = Math.max(1, Math.min(20, parseInt(args.limit, 10) || 5));
+    const maxResults = posInt(this.settings.searchMaxResults, 20);
+    const limit = Math.max(1, Math.min(maxResults, parseInt(args.limit, 10) || 5));
     const mode = ["hybrid", "keyword", "semantic"].includes(args.mode) ? args.mode : "hybrid";
     let kw = [];
     if (mode !== "semantic") {
@@ -37290,18 +37502,14 @@ var AiButlerPlugin = class extends Plugin {
       }
       return this.t("tool.err.readFailed", { msg: e2 && e2.message ? e2.message : String(e2) });
     }
+    const limit = Math.max(200, posInt(this.settings.maxToolResultChars, 8e3));
     const offset = Math.max(0, parseInt(args.offset, 10) || 0);
-    const cap = Math.max(
-      200,
-      Math.min(
-        this.settings.maxToolResultChars,
-        parseInt(args.max_chars, 10) || this.settings.maxToolResultChars
-      )
-    );
-    const chunk = text.slice(offset, offset + cap);
-    const more = offset + chunk.length < text.length ? this.t("tool.readFile.more", { offset: offset + chunk.length, total: text.length }) : "";
-    if (isDoc) {
-      return this.t("tool.readFile.docHeader", {
+    const requested = posInt(args.max_chars, limit);
+    let cap = Math.max(1, Math.min(limit, requested));
+    const build = (n2) => {
+      const chunk = text.slice(offset, offset + n2);
+      const more = offset + chunk.length < text.length ? this.t("tool.readFile.more", { offset: offset + chunk.length, total: text.length }) : "";
+      const out = isDoc ? this.t("tool.readFile.docHeader", {
         path: file.path,
         info: info2,
         start: offset,
@@ -37309,16 +37517,25 @@ var AiButlerPlugin = class extends Plugin {
         total: text.length,
         chunk,
         more
+      }) : this.t("tool.readFile.header", {
+        path: file.path,
+        start: offset,
+        end: offset + chunk.length,
+        total: text.length,
+        chunk,
+        more
       });
+      return { chunk, out };
+    };
+    let built = build(cap);
+    for (let i2 = 0; i2 < 4 && built.out.length > limit && built.chunk.length > 1; i2++) {
+      const overhead = built.out.length - built.chunk.length;
+      const next = Math.max(1, Math.min(built.chunk.length - 1, limit - overhead));
+      if (next >= built.chunk.length) break;
+      cap = next;
+      built = build(cap);
     }
-    return this.t("tool.readFile.header", {
-      path: file.path,
-      start: offset,
-      end: offset + chunk.length,
-      total: text.length,
-      chunk,
-      more
-    });
+    return built.out;
   }
   async toolReadCanvas(args) {
     const file = this.findFile(args.path || "");
@@ -37371,10 +37588,12 @@ var AiButlerPlugin = class extends Plugin {
       return this.t("tool.err.notImage", { path: file.path });
     }
     if (!run) return this.t("tool.err.imageReadFailed", { msg: "no active run" });
-    if ((run.imageCount || 0) >= MAX_TOOL_IMAGES) {
-      return this.t("tool.err.imageLimit", { count: MAX_TOOL_IMAGES });
+    const maxImages = posInt(this.settings.maxToolImages, 4);
+    if ((run.imageCount || 0) >= maxImages) {
+      return this.t("tool.err.imageLimit", { count: maxImages });
     }
-    if (file.stat && file.stat.size > MAX_ATTACH_IMAGE_BYTES) {
+    const maxImageBytes = posInt(this.settings.maxImageMB, 25) * 1024 * 1024;
+    if (file.stat && file.stat.size > maxImageBytes) {
       return this.t("tool.err.imageTooLarge", { path: file.path });
     }
     const mimeMap = {
@@ -37392,7 +37611,10 @@ var AiButlerPlugin = class extends Plugin {
     try {
       const buffer = await this.app.vault.readBinary(file);
       const blob = new Blob([buffer], { type: mime });
-      const prepared = await prepareImageAttachment(blob);
+      const prepared = await prepareImageAttachment(blob, {
+        maxDim: posInt(this.settings.maxImageDim, 1280),
+        quality: posInt(this.settings.imageJpegQuality, 84)
+      });
       if (!Array.isArray(run.images)) run.images = [];
       run.images.push({ name: file.path, ...prepared });
       run.imageCount = (run.imageCount || 0) + 1;

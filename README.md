@@ -55,6 +55,16 @@ Any OpenAI-compatible chat and embeddings provider can be used. If semantic sear
 
 By default the plugin follows Obsidian's interface language (Chinese or English; other languages fall back to English). You can override it at **Settings → AI Butler → Language**.
 
+### Limits and presets
+
+**Settings → AI Butler → Limits & presets** offers three one-click presets: **Low / Medium / High** (editing any field switches the label to Custom). Every limit is a plain positive number you can also set individually:
+
+- Max attachments per message, plain-text attachment size (MB) and character limit, image size (MB), image max dimension (px), JPEG quality (1–100), max images read per answer
+- Max tool-result characters, history messages, tool-call rounds, request timeout (seconds)
+- Messages saved per chat, `search_vault` max results, `list_files` max files
+
+PDF and Word documents are always read in full — no page, character or size limit. PDFs must contain extractable text (no OCR for scanned pages).
+
 ## Usage
 
 - Open the **AI Butler** view from the ribbon icon, or run **AI Butler: 打开 AI Butler** from the command palette.
@@ -160,6 +170,16 @@ MIT
 任意 OpenAI 兼容的聊天与 Embedding 服务都可用。语义检索不可用时关键词检索仍可工作。可用设置里的「测试连接」验证两个接口。
 
 默认跟随 Obsidian 界面语言（中文或英文，其他语言回退为英文），可在 **设置 → AI Butler → 语言** 中覆盖。
+
+### 限制与预设
+
+**设置 → AI Butler → 限制与预设** 提供三个一键预设：**低 / 中 / 高**（单独修改任意一项后自动变为「自定义」）。每一项限制同时也是可直接填写的数字：
+
+- 每条消息最多附件数、纯文本附件大小（MB）与字符上限、图片大小（MB）、图片最长边（px）、JPEG 质量（1–100）、单次回答最多读图张数
+- 单次工具结果字符上限、历史消息条数、工具调用轮数、请求超时（秒）
+- 每个会话保存消息数、`search_vault` 最多返回条数、`list_files` 最多返回文件数
+
+PDF 与 Word 文档始终完整读取——不限页数、字符数或文件大小。PDF 需含可提取文本（扫描件不做 OCR）。
 
 ## 使用
 
