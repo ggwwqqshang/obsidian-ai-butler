@@ -33160,7 +33160,7 @@ var I18N = {
     "settings.noteFolderDesc": "\u201C\u5B58\u4E3A\u7B14\u8BB0\u201D\u548C\u5BFC\u51FA\u4F1A\u8BDD\u4F7F\u7528\u7684\u4ED3\u5E93\u76EE\u5F55\uFF0C\u9ED8\u8BA4 AI Butler\u3002",
     "settings.limits": "\u9650\u5236\u4E0E\u9884\u8BBE",
     "settings.limitPreset": "\u9650\u5236\u9884\u8BBE",
-    "settings.limitPresetDesc": "\u4E00\u952E\u5957\u7528\u4E00\u7EC4\u9650\u5236\u503C\uFF1B\u5355\u72EC\u4FEE\u6539\u4EFB\u610F\u4E00\u9879\u540E\u53D8\u4E3A\u300C\u81EA\u5B9A\u4E49\u300D\u3002\u5F53\u524D\uFF1A{current}\u3002\u6570\u5B57\u586B 0 \u8868\u793A\u8BE5\u9879\u65E0\u9650\u5236\u3002",
+    "settings.limitPresetDesc": "\u4E00\u952E\u5957\u7528\u4E00\u7EC4\u9650\u5236\u503C\uFF1B\u5355\u72EC\u4FEE\u6539\u4EFB\u610F\u4E00\u9879\u540E\u53D8\u4E3A\u300C\u81EA\u5B9A\u4E49\u300D\u3002\u5F53\u524D\uFF1A{current}\u3002\u6570\u5B57\u586B 0 \u8868\u793A\u8BE5\u9879\u65E0\u9650\u5236\uFF08JPEG \u8D28\u91CF\u4E0E\u8BF7\u6C42\u8D85\u65F6\u9664\u5916\uFF0C\u8D85\u65F6\u81F3\u5C11 1 \u79D2\uFF09\u3002",
     "settings.limitPresetLow": "\u4F4E",
     "settings.limitPresetMedium": "\u4E2D",
     "settings.limitPresetHigh": "\u9AD8",
@@ -33546,7 +33546,7 @@ var I18N = {
     "settings.noteFolderDesc": "Vault folder used by \u201CSave as note\u201D and chat export (default: AI Butler).",
     "settings.limits": "Limits & presets",
     "settings.limitPreset": "Limit preset",
-    "settings.limitPresetDesc": "Apply a group of limits with one click; editing any field switches to Custom. Current: {current}. A value of 0 means unlimited for that item.",
+    "settings.limitPresetDesc": "Apply a group of limits with one click; editing any field switches to Custom. Current: {current}. A value of 0 means unlimited for that item (except JPEG quality and request timeout, which is at least 1 second).",
     "settings.limitPresetLow": "Low",
     "settings.limitPresetMedium": "Medium",
     "settings.limitPresetHigh": "High",
@@ -33891,7 +33891,7 @@ var LIMIT_PRESETS = {
     maxToolResultChars: 0,
     maxHistory: 0,
     maxToolRounds: 0,
-    requestTimeout: 0,
+    requestTimeout: 600,
     maxStoredMessages: 0,
     searchMaxResults: 0,
     listFilesMaxLimit: 0
@@ -36049,7 +36049,7 @@ function renderButlerSettings(containerEl, plugin, redraw) {
   );
   addLimitField("maxHistory", "settings.maxHistory", "settings.maxHistoryDesc", 0);
   addLimitField("maxToolRounds", "settings.maxToolRounds", "settings.maxToolRoundsDesc", 0);
-  addLimitField("requestTimeout", "settings.requestTimeout", "settings.requestTimeoutDesc", 0);
+  addLimitField("requestTimeout", "settings.requestTimeout", "settings.requestTimeoutDesc", 1);
   addLimitField(
     "maxStoredMessages",
     "settings.maxStoredMessages",
@@ -36082,6 +36082,7 @@ var AiButlerPlugin = class extends Plugin {
   async onload() {
     const data = await this.loadData() || {};
     this.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
+    if (Number(this.settings.requestTimeout) === 0) this.settings.requestTimeout = 600;
     if (isBuiltinSystemPrompt(this.settings.systemPrompt)) {
       this.settings.systemPrompt = "";
     }
@@ -36479,8 +36480,8 @@ var AiButlerPlugin = class extends Plugin {
     }
   }
   createRun() {
-    const seconds = nonNegInt(this.settings.requestTimeout, 120);
-    const timeoutMs = seconds === 0 ? 0 : Math.max(5, seconds) * 1e3;
+    const seconds = posInt(this.settings.requestTimeout, 120);
+    const timeoutMs = Math.max(5, seconds) * 1e3;
     const run = {
       id: ++this.runSeq,
       aborted: false,
@@ -36524,17 +36525,14 @@ var AiButlerPlugin = class extends Plugin {
     if (this.activeRun === run) this.activeRun = null;
   }
   async requestWithTimeout(req, run, timeoutMs) {
-    const rawMs = timeoutMs !== void 0 ? timeoutMs : run && run.timeoutMs !== void 0 ? run.timeoutMs : 12e4;
-    const ms2 = rawMs > 0 ? rawMs : 0;
+    const ms2 = timeoutMs || run && run.timeoutMs || 12e4;
     const seconds = Math.round(ms2 / 1e3);
     let timer = null;
     let cancel = null;
     const guard = new Promise((_2, reject) => {
-      if (ms2 > 0) {
-        timer = setTimeout(() => {
-          reject(new Error(this.t("tool.err.timeout", { seconds })));
-        }, ms2);
-      }
+      timer = setTimeout(() => {
+        reject(new Error(this.t("tool.err.timeout", { seconds })));
+      }, ms2);
       cancel = () => reject(new Error("__aborted__"));
       if (run) run.cancel = cancel;
     });

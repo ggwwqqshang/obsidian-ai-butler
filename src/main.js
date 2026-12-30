@@ -240,7 +240,7 @@ const I18N = {
     'settings.noteFolderDesc': '“存为笔记”和导出会话使用的仓库目录，默认 AI Butler。',
     'settings.limits': '限制与预设',
     'settings.limitPreset': '限制预设',
-    'settings.limitPresetDesc': '一键套用一组限制值；单独修改任意一项后变为「自定义」。当前：{current}。数字填 0 表示该项无限制。',
+    'settings.limitPresetDesc': '一键套用一组限制值；单独修改任意一项后变为「自定义」。当前：{current}。数字填 0 表示该项无限制（JPEG 质量与请求超时除外，超时至少 1 秒）。',
     'settings.limitPresetLow': '低',
     'settings.limitPresetMedium': '中',
     'settings.limitPresetHigh': '高',
@@ -626,7 +626,7 @@ const I18N = {
     'settings.noteFolderDesc': 'Vault folder used by “Save as note” and chat export (default: AI Butler).',
     'settings.limits': 'Limits & presets',
     'settings.limitPreset': 'Limit preset',
-    'settings.limitPresetDesc': 'Apply a group of limits with one click; editing any field switches to Custom. Current: {current}. A value of 0 means unlimited for that item.',
+    'settings.limitPresetDesc': 'Apply a group of limits with one click; editing any field switches to Custom. Current: {current}. A value of 0 means unlimited for that item (except JPEG quality and request timeout, which is at least 1 second).',
     'settings.limitPresetLow': 'Low',
     'settings.limitPresetMedium': 'Medium',
     'settings.limitPresetHigh': 'High',
@@ -974,7 +974,7 @@ const LIMIT_PRESETS = {
     maxToolResultChars: 0,
     maxHistory: 0,
     maxToolRounds: 0,
-    requestTimeout: 0,
+    requestTimeout: 600,
     maxStoredMessages: 0,
     searchMaxResults: 0,
     listFilesMaxLimit: 0,
@@ -3391,7 +3391,7 @@ function renderButlerSettings(containerEl, plugin, redraw) {
   );
   addLimitField('maxHistory', 'settings.maxHistory', 'settings.maxHistoryDesc', 0);
   addLimitField('maxToolRounds', 'settings.maxToolRounds', 'settings.maxToolRoundsDesc', 0);
-  addLimitField('requestTimeout', 'settings.requestTimeout', 'settings.requestTimeoutDesc', 0);
+  addLimitField('requestTimeout', 'settings.requestTimeout', 'settings.requestTimeoutDesc', 1);
   addLimitField(
     'maxStoredMessages',
     'settings.maxStoredMessages',
@@ -3427,6 +3427,7 @@ class AiButlerPlugin extends Plugin {
   async onload() {
     const data = (await this.loadData()) || {};
     this.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
+    if (Number(this.settings.requestTimeout) === 0) this.settings.requestTimeout = 600;
     if (isBuiltinSystemPrompt(this.settings.systemPrompt)) {
       this.settings.systemPrompt = '';
     }
@@ -3870,8 +3871,8 @@ class AiButlerPlugin extends Plugin {
   }
 
   createRun() {
-    const seconds = nonNegInt(this.settings.requestTimeout, 120);
-    const timeoutMs = seconds === 0 ? 0 : Math.max(5, seconds) * 1000;
+    const seconds = posInt(this.settings.requestTimeout, 120);
+    const timeoutMs = Math.max(5, seconds) * 1000;
     const run = {
       id: ++this.runSeq,
       aborted: false,
@@ -3914,22 +3915,14 @@ class AiButlerPlugin extends Plugin {
   }
 
   async requestWithTimeout(req, run, timeoutMs) {
-    const rawMs =
-      timeoutMs !== undefined
-        ? timeoutMs
-        : run && run.timeoutMs !== undefined
-          ? run.timeoutMs
-          : 120000;
-    const ms = rawMs > 0 ? rawMs : 0;
+    const ms = timeoutMs || (run && run.timeoutMs) || 120000;
     const seconds = Math.round(ms / 1000);
     let timer = null;
     let cancel = null;
     const guard = new Promise((_, reject) => {
-      if (ms > 0) {
-        timer = setTimeout(() => {
-          reject(new Error(this.t('tool.err.timeout', { seconds })));
-        }, ms);
-      }
+      timer = setTimeout(() => {
+        reject(new Error(this.t('tool.err.timeout', { seconds })));
+      }, ms);
       cancel = () => reject(new Error('__aborted__'));
       if (run) run.cancel = cancel;
     });
